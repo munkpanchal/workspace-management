@@ -1,0 +1,106 @@
+# Run from the repo root:  docker compose --env-file .env -f infra/compose.yaml up --build
+# Same command works with `podman compose`. See docs/containers.md.
+name: agency
+
+x-api-env: &api-env
+  ENV: ${ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+asyncpg://app_runtime:${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-agency}
+  REDIS_URL: redis://redis:6379/0
+
+x-api-build: &api-build
+  context: ..
+  dockerfile: infra/api.Dockerfile
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16.10-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agency}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:?set MIGRATOR_PASSWORD in .env}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro,Z
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres} -d ${POSTGRES_DB:-agency}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: docker.io/library/redis:7.4-alpine
+    ports: ["${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+
+  migrate:
+    build: *api-build
+    image: agency-api:dev
+    command:
+      - sh
+      - -c
+      - 'for i in $$(seq 1 20); do alembic upgrade head && exit 0; sleep 2; done; exit 1'
+    environment:
+      MIGRATOR_DATABASE_URL: postgresql+asyncpg://app_migrator:${MIGRATOR_PASSWORD:?set MIGRATOR_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-agency}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: agency-api:dev
+    environment: *api-env
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    image: agency-api:dev
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO"]
+    environment: *api-env
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME -t 5"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # Exactly one beat. Never scale this service above 1 or schedules fire twice.
+  beat:
+    image: agency-api:dev
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=INFO", "-s", "/tmp/celerybeat-schedule"]
+    environment: *api-env
+    # The image HEALTHCHECK probes the HTTP port, which beat does not serve.
+    healthcheck:
+      disable: true
+    depends_on:
+      redis: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infra/web.Dockerfile
+    image: agency-web:dev
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api: { condition: service_started }
+
+volumes:
+  pgdata:

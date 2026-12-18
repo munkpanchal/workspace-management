@@ -1,0 +1,13 @@
+from celery import Celery
+
+from app.core.config import get_settings
+
+settings = get_settings()
+celery_app = Celery("agency", broker=str(settings.redis_url), backend=str(settings.redis_url))
+celery_app.conf.update(
+    timezone="Asia/Kolkata",
+    enable_utc=True,
+    task_acks_late=True,  # tasks are idempotent and may run twice
+    task_reject_on_worker_lost=True,
+    broker_connection_retry_on_startup=True,
+)

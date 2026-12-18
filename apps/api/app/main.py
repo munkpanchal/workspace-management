@@ -1,0 +1,44 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from redis.asyncio import Redis
+
+from app.api import health
+from app.core.config import get_settings
+from app.core.errors import ErrorResponse, install_error_handlers
+from app.core.logging import configure_logging
+from app.core.middleware import RequestIdMiddleware
+from app.db.session import make_engine, wait_for_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    engine = make_engine(settings)
+    await wait_for_db(engine, settings.db_connect_attempts, settings.db_connect_backoff_seconds)
+    app.state.engine = engine
+    app.state.redis = Redis.from_url(str(settings.redis_url))
+    yield
+    await app.state.redis.aclose()
+    await engine.dispose()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Agency API",
+        version="0.1.0",
+        lifespan=lifespan,
+        responses={"default": {"model": ErrorResponse}},
+    )
+    app.add_middleware(RequestIdMiddleware)
+    install_error_handlers(app)
+    # Probes live at the root for containers; the same routes are in the versioned,
+    # documented API so the typed web client can reach them through the single origin.
+    app.include_router(health.router, include_in_schema=False)
+    app.include_router(health.router, prefix="/api/v1")
+    return app
+
+
+app = create_app()

@@ -1,0 +1,11 @@
+{
+  "name": "@workspace/api",
+  "private": true,
+  "scripts": {
+    "dev": "uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "typecheck": "uv run mypy app tests scripts",
+    "test": "uv run pytest",
+    "gen:api": "uv run python scripts/export_openapi.py ../../packages/api-client/openapi.json"
+  }
+}

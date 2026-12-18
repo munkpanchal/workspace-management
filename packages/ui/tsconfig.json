@@ -1,0 +1,7 @@
+{
+  "extends": "@workspace/config/tsconfig.react.json",
+  "compilerOptions": {
+    "paths": { "@workspace/ui/*": ["./src/*"] }
+  },
+  "include": ["src", "eslint.config.js"]
+}

@@ -1,0 +1,91 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.10-alpine
+        env: { POSTGRES_PASSWORD: ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run: { working-directory: apps/api }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, cache-dependency-glob: apps/api/uv.lock }
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run mypy app tests scripts
+      - run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, cache-dependency-glob: apps/api/uv.lock }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: (cd apps/api && uv sync --frozen)
+      - name: Lint, typecheck, test, build (affected only on PRs)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm turbo run lint typecheck test build --affected
+          else
+            pnpm turbo run lint typecheck test build
+          fi
+
+  contract-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, cache-dependency-glob: apps/api/uv.lock }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: (cd apps/api && uv sync --frozen)
+      - run: pnpm gen:api
+      - name: Fail if the contract changed
+        run: git diff --exit-code packages/api-client
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+      - run: cd apps/api && uv sync --frozen && uv run pip-audit
+      - run: docker build -f infra/api.Dockerfile -t agency-api:ci .
+      - run: docker build -f infra/web.Dockerfile -t agency-web:ci .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: agency-api:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: agency-web:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
+
+  # End-to-end (Playwright against compose) and Git-SHA image builds are added in phases 6 and 7.

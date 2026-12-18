@@ -1,0 +1,9 @@
+**/node_modules
+**/.venv
+**/dist
+**/.turbo
+**/__pycache__
+.git
+.env
+.env.*
+!.env.example

@@ -1,0 +1,4 @@
+@import "@workspace/ui/globals.css";
+
+/* Tailwind must scan shared components or their classes are not generated. */
+@source "../../../packages/ui/src";
