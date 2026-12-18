@@ -69,7 +69,9 @@ export function createApiClient(opts: ApiClientOptions) {
       return request;
     },
     async onResponse({ request, response }) {
-      if (response.status === 401 && !request.headers.has("X-Retried")) {
+      // Auth endpoints answer 401 for bad credentials or a dead session: refreshing would loop.
+      const isAuthCall = new URL(request.url).pathname.startsWith("/api/v1/auth/");
+      if (response.status === 401 && !isAuthCall && !request.headers.has("X-Retried")) {
         const copy = retryable.get(request);
         const token = await refreshOnce();
         if (token && copy) {

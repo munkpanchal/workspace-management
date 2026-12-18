@@ -24,6 +24,14 @@ jobs:
       redis:
         image: redis:7.4-alpine
         ports: ["6379:6379"]
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_SUPERUSER_PASSWORD: ci
+      # Throwaway CI values for a throwaway database.
+      MIGRATOR_PASSWORD: ci-migrator
+      RUNTIME_PASSWORD: ci-runtime
+      REDIS_PORT: "6379"
     defaults:
       run: { working-directory: apps/api }
     steps:
@@ -47,12 +55,12 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: (cd apps/api && uv sync --frozen)
-      - name: Lint, typecheck, test, build (affected only on PRs)
+      - name: Lint, typecheck, test, build (affected only on PRs; the API has its own job)
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm turbo run lint typecheck test build --affected
+            pnpm turbo run lint typecheck test build --affected --filter="!@workspace/api"
           else
-            pnpm turbo run lint typecheck test build
+            pnpm turbo run lint typecheck test build --filter="!@workspace/api"
           fi
 
   contract-drift:

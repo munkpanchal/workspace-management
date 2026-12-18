@@ -7,6 +7,11 @@ x-api-env: &api-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   DATABASE_URL: postgresql+asyncpg://app_runtime:${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-agency}
   REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+  # Trust X-Forwarded-For from Nginx so rate limits see the real client. Safe only because the
+  # API port is bound to loopback below; never publish it publicly.
+  FORWARDED_ALLOW_IPS: "*"
 
 x-api-build: &api-build
   context: ..
@@ -62,7 +67,7 @@ services:
   api:
     image: agency-api:dev
     environment: *api-env
-    ports: ["${API_PORT:-8000}:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

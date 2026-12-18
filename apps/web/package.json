@@ -16,7 +16,11 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/ui": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "@hookform/resolvers": "catalog:",
+    "zod": "catalog:",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",
@@ -31,7 +35,7 @@
     "@workspace/config": "workspace:*",
     "eslint": "catalog:",
     "jsdom": "^31.3.0",
-    "msw": "^3.0.11",
+    "msw": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

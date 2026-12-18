@@ -10,33 +10,133 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OrgsRouteRouteImport } from './routes/orgs/route'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as OrgsIndexRouteImport } from './routes/orgs/index'
+import { Route as OrgsOrgIdRouteRouteImport } from './routes/orgs/$orgId/route'
+import { Route as OrgsOrgIdIndexRouteImport } from './routes/orgs/$orgId/index'
+import { Route as OrgsOrgIdTeamRouteImport } from './routes/orgs/$orgId/team'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcceptInviteRoute = AcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrgsRouteRoute = OrgsRouteRouteImport.update({
+  id: '/orgs',
+  path: '/orgs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrgsIndexRoute = OrgsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrgsRouteRoute,
+} as any)
+const OrgsOrgIdRouteRoute = OrgsOrgIdRouteRouteImport.update({
+  id: '/$orgId',
+  path: '/$orgId',
+  getParentRoute: () => OrgsRouteRoute,
+} as any)
+const OrgsOrgIdIndexRoute = OrgsOrgIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdTeamRoute = OrgsOrgIdTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/orgs': typeof OrgsRouteRouteWithChildren
+  '/accept-invite': typeof AcceptInviteRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
+  '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
+  '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accept-invite': typeof AcceptInviteRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/orgs': typeof OrgsIndexRoute
+  '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
+  '/orgs/$orgId': typeof OrgsOrgIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/orgs': typeof OrgsRouteRouteWithChildren
+  '/accept-invite': typeof AcceptInviteRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
+  '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
+  '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/orgs'
+    | '/accept-invite'
+    | '/login'
+    | '/signup'
+    | '/orgs/$orgId'
+    | '/orgs/'
+    | '/orgs/$orgId/team'
+    | '/orgs/$orgId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/accept-invite'
+    | '/login'
+    | '/signup'
+    | '/orgs'
+    | '/orgs/$orgId/team'
+    | '/orgs/$orgId'
+  id:
+    | '__root__'
+    | '/'
+    | '/orgs'
+    | '/accept-invite'
+    | '/login'
+    | '/signup'
+    | '/orgs/$orgId'
+    | '/orgs/'
+    | '/orgs/$orgId/team'
+    | '/orgs/$orgId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  OrgsRouteRoute: typeof OrgsRouteRouteWithChildren
+  AcceptInviteRoute: typeof AcceptInviteRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +148,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/accept-invite': {
+      id: '/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/accept-invite'
+      preLoaderRoute: typeof AcceptInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orgs': {
+      id: '/orgs'
+      path: '/orgs'
+      fullPath: '/orgs'
+      preLoaderRoute: typeof OrgsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orgs/': {
+      id: '/orgs/'
+      path: '/'
+      fullPath: '/orgs/'
+      preLoaderRoute: typeof OrgsIndexRouteImport
+      parentRoute: typeof OrgsRouteRoute
+    }
+    '/orgs/$orgId': {
+      id: '/orgs/$orgId'
+      path: '/$orgId'
+      fullPath: '/orgs/$orgId'
+      preLoaderRoute: typeof OrgsOrgIdRouteRouteImport
+      parentRoute: typeof OrgsRouteRoute
+    }
+    '/orgs/$orgId/': {
+      id: '/orgs/$orgId/'
+      path: '/'
+      fullPath: '/orgs/$orgId/'
+      preLoaderRoute: typeof OrgsOrgIdIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/team': {
+      id: '/orgs/$orgId/team'
+      path: '/team'
+      fullPath: '/orgs/$orgId/team'
+      preLoaderRoute: typeof OrgsOrgIdTeamRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
   }
 }
 
+interface OrgsOrgIdRouteRouteChildren {
+  OrgsOrgIdTeamRoute: typeof OrgsOrgIdTeamRoute
+  OrgsOrgIdIndexRoute: typeof OrgsOrgIdIndexRoute
+}
+
+const OrgsOrgIdRouteRouteChildren: OrgsOrgIdRouteRouteChildren = {
+  OrgsOrgIdTeamRoute: OrgsOrgIdTeamRoute,
+  OrgsOrgIdIndexRoute: OrgsOrgIdIndexRoute,
+}
+
+const OrgsOrgIdRouteRouteWithChildren = OrgsOrgIdRouteRoute._addFileChildren(
+  OrgsOrgIdRouteRouteChildren,
+)
+
+interface OrgsRouteRouteChildren {
+  OrgsOrgIdRouteRoute: typeof OrgsOrgIdRouteRouteWithChildren
+  OrgsIndexRoute: typeof OrgsIndexRoute
+}
+
+const OrgsRouteRouteChildren: OrgsRouteRouteChildren = {
+  OrgsOrgIdRouteRoute: OrgsOrgIdRouteRouteWithChildren,
+  OrgsIndexRoute: OrgsIndexRoute,
+}
+
+const OrgsRouteRouteWithChildren = OrgsRouteRoute._addFileChildren(
+  OrgsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  OrgsRouteRoute: OrgsRouteRouteWithChildren,
+  AcceptInviteRoute: AcceptInviteRoute,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

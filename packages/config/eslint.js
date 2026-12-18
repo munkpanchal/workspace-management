@@ -17,7 +17,14 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+      // React Hook Form's handleSubmit returns a promise by design.
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
     },
+  },
+  {
+    // TanStack Router signals redirects and not-found by throwing its own objects.
+    files: ["**/routes/**"],
+    rules: { "@typescript-eslint/only-throw-error": "off" },
   },
   {
     files: ["**/*.{js,mjs,cjs}"],

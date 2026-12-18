@@ -3,8 +3,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.api import health
+from app.api import auth, health, me, team
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = make_engine(settings)
     await wait_for_db(engine, settings.db_connect_attempts, settings.db_connect_backoff_seconds)
     app.state.engine = engine
+    app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
     app.state.redis = Redis.from_url(str(settings.redis_url))
     yield
     await app.state.redis.aclose()
@@ -38,6 +40,8 @@ def create_app() -> FastAPI:
     # documented API so the typed web client can reach them through the single origin.
     app.include_router(health.router, include_in_schema=False)
     app.include_router(health.router, prefix="/api/v1")
+    for router in (auth.router, me.router, team.router):
+        app.include_router(router, prefix="/api/v1")
     return app
 
 

@@ -1,16 +1,59 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
-    "@workspace/api#gen:api": { "cache": false },
+    "@workspace/api#gen:api": {
+      "cache": false
+    },
     "@workspace/api-client#gen:api": {
-      "dependsOn": ["@workspace/api#gen:api"],
-      "inputs": ["openapi.json"],
-      "outputs": ["src/schema.d.ts"]
+      "dependsOn": [
+        "@workspace/api#gen:api"
+      ],
+      "inputs": [
+        "openapi.json"
+      ],
+      "outputs": [
+        "src/schema.d.ts"
+      ]
     },
     "lint": {},
-    "typecheck": { "dependsOn": ["@workspace/api-client#gen:api"] },
-    "test": { "dependsOn": ["@workspace/api-client#gen:api"] },
-    "build": { "dependsOn": ["^build", "typecheck"], "outputs": ["dist/**"] },
-    "dev": { "cache": false, "persistent": true }
-  }
+    "typecheck": {
+      "dependsOn": [
+        "@workspace/api-client#gen:api"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "@workspace/api-client#gen:api"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "^build",
+        "typecheck"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@workspace/api#test": {
+      "dependsOn": [
+        "@workspace/api-client#gen:api"
+      ],
+      "cache": false
+    }
+  },
+  "globalPassThroughEnv": [
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+    "POSTGRES_SUPERUSER",
+    "POSTGRES_SUPERUSER_PASSWORD",
+    "MIGRATOR_PASSWORD",
+    "RUNTIME_PASSWORD",
+    "REDIS_PORT",
+    "TEST_REDIS_URL"
+  ]
 }
