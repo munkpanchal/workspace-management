@@ -32,6 +32,8 @@ settings.
 | `invitations` | tenant (`org_id`) | `org_id = current org` | same, with `WITH CHECK` |
 | `memberships` | tenant, plus self-read | `org_id = current org` **or** `user_id = current user` | `org_id = current org` only |
 | `organizations` | tenant key is `id` | `id = current org` **or** the user has a membership in it | `id = current org` only |
+| `org_settings`, `clients`, `contacts`, `projects`, `project_costs` | tenant (`org_id`) | `org_id = current org` | same, with `WITH CHECK` |
+| `audit_log` | tenant (`org_id`), append-only | `org_id = current org` | INSERT only; `UPDATE`, `DELETE` and `TRUNCATE` are revoked from `app_runtime` |
 | `users` | global, no RLS | n/a | n/a |
 | `refresh_tokens` | global, no RLS | n/a | n/a |
 
@@ -42,6 +44,13 @@ organization, so a user can never change a membership of an organization they ha
 
 Why `organizations` needs a membership clause: `/me` joins memberships to organizations before an
 organization is chosen. The subselect on `memberships` is itself filtered by the memberships policy.
+
+## Composite foreign keys
+
+Child tables reference their parent as `(org_id, parent_id)`, so a row in organization A can never
+point at a client or project of organization B, even if application code passes a foreign id. The
+database rejects it with a foreign key violation (`test_children_cannot_point_at_another_tenants_parent`).
+The API additionally returns 422 for a foreign id in a request body, so the violation is a backstop.
 
 ## Sign-up and invitations without a bypass
 
