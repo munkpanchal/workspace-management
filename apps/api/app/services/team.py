@@ -9,6 +9,7 @@ from app.core.errors import AppError, forbidden, not_found
 from app.core.security import new_opaque_token, sha256_hex
 from app.models.tenancy import Invitation, Membership, User
 from app.schemas.team import InvitationOut, MemberOut, MemberPage, MemberPatch
+from app.services import audit
 
 
 def _member_out(m: Membership, u: User) -> MemberOut:
@@ -85,9 +86,21 @@ async def update_member(ctx: TenantContext, member_id: uuid.UUID, patch: MemberP
     if was_active_owner and not still_active_owner and len(owners) <= 1:
         raise AppError(409, "last_owner", "An organization must keep at least one active owner")
 
+    before = {"role": target.role, "status": target.status}
     target.role = new_role
     target.status = new_status
     await s.flush()
+    changes = audit.diff(before, {"role": new_role, "status": new_status}, ("role", "status"))
+    if changes:
+        audit.record(
+            s,
+            org_id=ctx.org_id,
+            actor_id=ctx.user_id,
+            entity_type="membership",
+            entity_id=target.id,
+            action="update",
+            changes=changes,
+        )
     user = (await s.execute(select(User).where(User.id == target.user_id))).scalar_one()
     out = _member_out(target, user)
     await s.commit()

@@ -42,6 +42,11 @@ class Organization(Base):
     )
     name: Mapped[str] = mapped_column(Text)
     slug: Mapped[str] = mapped_column(Text, unique=True)
+    legal_name: Mapped[str | None] = mapped_column(Text)
+    gstin: Mapped[str | None] = mapped_column(Text)
+    pan: Mapped[str | None] = mapped_column(Text)
+    state_code: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
 
 
 class Membership(Base):

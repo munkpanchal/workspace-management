@@ -176,3 +176,82 @@ async def test_reused_connection_without_setting_yields_zero_rows_not_an_error(
             assert (await conn.execute(text("SELECT count(*) FROM memberships"))).scalar_one() == 0
     finally:
         await single.dispose()
+
+
+TENANT_TABLES = ["org_settings", "clients", "contacts", "projects", "project_costs", "audit_log"]
+
+
+async def _org_with_data(c: httpx.AsyncClient):  # type: ignore[no-untyped-def]
+    from tests.world import seed
+
+    acct = await signup(c)
+    ids = await seed(c, acct)
+    await c.get(
+        f"/api/v1/orgs/{acct.org_id}/settings", headers=acct.headers
+    )  # creates org_settings
+    return acct, ids
+
+
+@pytest.mark.parametrize("table", TENANT_TABLES)
+async def test_phase2_tables_isolate_tenants(
+    client: httpx.AsyncClient, tenant_session: TenantSession, table: str
+) -> None:
+    a, _ = await _org_with_data(client)
+    b, _ = await _org_with_data(client)
+    async with tenant_session() as s:
+        assert (await s.execute(text(f"SELECT count(*) FROM {table}"))).scalar_one() == 0  # noqa: S608
+    async with tenant_session(org_id=a.org_id) as s:
+        seen = set((await s.execute(text(f"SELECT DISTINCT org_id FROM {table}"))).scalars().all())  # noqa: S608
+        assert seen == {a.org_id}
+        up = (
+            await s.execute(text(f"DELETE FROM {table} WHERE org_id = :o"), {"o": b.org_id})
+            if table != "audit_log"
+            else None
+        )  # noqa: S608
+        if up is not None:
+            assert up.rowcount == 0  # type: ignore[attr-defined,unused-ignore]
+
+
+async def test_children_cannot_point_at_another_tenants_parent(
+    client: httpx.AsyncClient, tenant_session: TenantSession
+) -> None:
+    """Composite foreign keys: A's org_id with B's client id is rejected by the database itself."""
+    a, _ = await _org_with_data(client)
+    b, b_ids = await _org_with_data(client)
+    cases = [
+        (
+            "INSERT INTO projects (org_id, client_id, code, name, billing_type) VALUES (:o, :c, 'XPROJ', 'x', 'fixed')",
+            {"c": b_ids["client_id"]},
+        ),
+        (
+            "INSERT INTO contacts (org_id, client_id, name) VALUES (:o, :c, 'x')",
+            {"c": b_ids["client_id"]},
+        ),
+        (
+            "INSERT INTO project_costs (org_id, project_id, vendor_name, category, amount_paise, incurred_on, created_by) "
+            "VALUES (:o, :c, 'v', 'tool', 1, '2026-04-01', :u)",
+            {"c": b_ids["project_id"], "u": a.user_id},
+        ),
+    ]
+    for sql, params in cases:
+        with pytest.raises(DBAPIError, match="foreign key"):
+            async with tenant_session(org_id=a.org_id) as s:
+                await s.execute(text(sql), {"o": a.org_id, **params})
+
+
+async def test_money_and_enum_checks_hold_in_the_database(
+    client: httpx.AsyncClient, tenant_session: TenantSession
+) -> None:
+    a, ids = await _org_with_data(client)
+    bad = [
+        "UPDATE project_costs SET amount_paise = 0",
+        "UPDATE projects SET budget_paise = -1",
+        "UPDATE projects SET status = 'weird'",
+        "UPDATE clients SET gstin = '27ABCDE1234F1Z5', state_code = '29'",
+        "UPDATE clients SET pan = 'bad'",
+        "UPDATE projects SET start_date = '2026-05-01', end_date = '2026-04-01'",
+    ]
+    for sql in bad:
+        with pytest.raises(DBAPIError, match="check constraint"):
+            async with tenant_session(org_id=a.org_id) as s:
+                await s.execute(text(sql))

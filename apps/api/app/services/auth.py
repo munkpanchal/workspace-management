@@ -20,6 +20,7 @@ from app.core.security import (
 )
 from app.models.tenancy import Invitation, Membership, Organization, RefreshToken, User
 from app.schemas.auth import MembershipOut, MeResponse, UserOut
+from app.services import audit
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +57,20 @@ async def _issue_session(
     )
 
 
+def _audit_membership_created(
+    s: AsyncSession, org_id: uuid.UUID, actor_id: uuid.UUID, m: Membership
+) -> None:
+    audit.record(
+        s,
+        org_id=org_id,
+        actor_id=actor_id,
+        entity_type="membership",
+        entity_id=m.id,
+        action="create",
+        changes=audit.snapshot({"role": m.role, "status": m.status}, ("role", "status"), "new"),
+    )
+
+
 async def signup(
     s: AsyncSession, settings: Settings, *, email: str, password: str, full_name: str, org_name: str
 ) -> Tokens:
@@ -74,7 +89,10 @@ async def signup(
     slug = f"{_slugify(org_name)}-{secrets.token_hex(3)}"
     s.add(Organization(id=org_id, name=org_name.strip(), slug=slug))
     await s.flush()
-    s.add(Membership(org_id=org_id, user_id=user.id, role="owner", status="active"))
+    owner = Membership(org_id=org_id, user_id=user.id, role="owner", status="active")
+    s.add(owner)
+    await s.flush()
+    _audit_membership_created(s, org_id, user.id, owner)
     session, _ = await _issue_session(s, settings, user.id)
     await s.commit()
     return session
@@ -197,7 +215,10 @@ async def accept_invite(
     ).first()
     if exists:
         raise AppError(409, "already_member", "This account is already a member")
-    s.add(Membership(org_id=org_id, user_id=user.id, role=role, status="active"))
+    member = Membership(org_id=org_id, user_id=user.id, role=role, status="active")
+    s.add(member)
+    await s.flush()
+    _audit_membership_created(s, org_id, user.id, member)
     session, _ = await _issue_session(s, settings, user.id)
     await s.commit()
     return session

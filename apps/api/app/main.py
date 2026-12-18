@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.api import auth, health, me, team
+from app.api import auth, clients, health, me, projects, settings, team
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging
@@ -40,7 +40,14 @@ def create_app() -> FastAPI:
     # documented API so the typed web client can reach them through the single origin.
     app.include_router(health.router, include_in_schema=False)
     app.include_router(health.router, prefix="/api/v1")
-    for router in (auth.router, me.router, team.router):
+    for router in (
+        auth.router,
+        me.router,
+        team.router,
+        settings.router,
+        clients.router,
+        projects.router,
+    ):
         app.include_router(router, prefix="/api/v1")
     return app
 
