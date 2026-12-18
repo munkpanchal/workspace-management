@@ -22,6 +22,15 @@ export function AppShell({ orgId, orgName, role, userName }: Props) {
             {orgName}
           </Link>
           <nav aria-label="Main" className="flex gap-4">
+            <Link to="/orgs/$orgId/clients" params={{ orgId }} className={link}>
+              Clients
+            </Link>
+            <Link to="/orgs/$orgId/projects" params={{ orgId }} className={link}>
+              Projects
+            </Link>
+            <Link to="/orgs/$orgId/settings" params={{ orgId }} className={link}>
+              Settings
+            </Link>
             {canManageMembers(role) ? (
               <Link to="/orgs/$orgId/team" params={{ orgId }} className={link}>
                 Team

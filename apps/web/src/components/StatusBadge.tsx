@@ -6,5 +6,5 @@ const VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outlin
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  return <Badge variant={VARIANTS[status] ?? "outline"}>{status}</Badge>;
+  return <Badge variant={VARIANTS[status] ?? "outline"}>{status.replaceAll("_", " ")}</Badge>;
 }

@@ -15,6 +15,8 @@ export function applyApiError<T extends FieldValues>(
   setError: UseFormSetError<T>,
   fields: readonly Path<T>[],
   codeToField: Partial<Record<string, Path<T>>> = {},
+  // API field name -> form field name, for fields the form edits in a different shape.
+  aliases: Partial<Record<string, Path<T>>> = {},
 ): boolean {
   if (!(error instanceof ApiError)) return false;
   const byCode = codeToField[error.code];
@@ -26,7 +28,7 @@ export function applyApiError<T extends FieldValues>(
     let placed = false;
     for (const d of error.details as Detail[]) {
       const name = d.loc?.[d.loc.length - 1];
-      const field = fields.find((f) => f === name);
+      const field = fields.find((f) => f === (typeof name === "string" ? (aliases[name] ?? name) : name));
       if (field) {
         setError(field, { message: d.msg ?? "Invalid value" });
         placed = true;

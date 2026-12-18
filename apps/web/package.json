@@ -20,7 +20,8 @@
     "react-hook-form": "catalog:",
     "@hookform/resolvers": "catalog:",
     "zod": "catalog:",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "@tanstack/react-table": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "catalog:",

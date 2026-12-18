@@ -17,7 +17,16 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as OrgsIndexRouteImport } from './routes/orgs/index'
 import { Route as OrgsOrgIdRouteRouteImport } from './routes/orgs/$orgId/route'
 import { Route as OrgsOrgIdIndexRouteImport } from './routes/orgs/$orgId/index'
+import { Route as OrgsOrgIdSettingsRouteImport } from './routes/orgs/$orgId/settings'
 import { Route as OrgsOrgIdTeamRouteImport } from './routes/orgs/$orgId/team'
+import { Route as OrgsOrgIdClientsIndexRouteImport } from './routes/orgs/$orgId/clients/index'
+import { Route as OrgsOrgIdClientsNewRouteImport } from './routes/orgs/$orgId/clients/new'
+import { Route as OrgsOrgIdProjectsIndexRouteImport } from './routes/orgs/$orgId/projects/index'
+import { Route as OrgsOrgIdProjectsNewRouteImport } from './routes/orgs/$orgId/projects/new'
+import { Route as OrgsOrgIdClientsClientIdIndexRouteImport } from './routes/orgs/$orgId/clients/$clientId/index'
+import { Route as OrgsOrgIdClientsClientIdEditRouteImport } from './routes/orgs/$orgId/clients/$clientId/edit'
+import { Route as OrgsOrgIdProjectsProjectIdIndexRouteImport } from './routes/orgs/$orgId/projects/$projectId/index'
+import { Route as OrgsOrgIdProjectsProjectIdEditRouteImport } from './routes/orgs/$orgId/projects/$projectId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,11 +68,60 @@ const OrgsOrgIdIndexRoute = OrgsOrgIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
+const OrgsOrgIdSettingsRoute = OrgsOrgIdSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
 const OrgsOrgIdTeamRoute = OrgsOrgIdTeamRouteImport.update({
   id: '/team',
   path: '/team',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
+const OrgsOrgIdClientsIndexRoute = OrgsOrgIdClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdClientsNewRoute = OrgsOrgIdClientsNewRouteImport.update({
+  id: '/clients/new',
+  path: '/clients/new',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdProjectsIndexRoute = OrgsOrgIdProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdProjectsNewRoute = OrgsOrgIdProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdClientsClientIdIndexRoute =
+  OrgsOrgIdClientsClientIdIndexRouteImport.update({
+    id: '/clients/$clientId/',
+    path: '/clients/$clientId/',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdClientsClientIdEditRoute =
+  OrgsOrgIdClientsClientIdEditRouteImport.update({
+    id: '/clients/$clientId/edit',
+    path: '/clients/$clientId/edit',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdProjectsProjectIdIndexRoute =
+  OrgsOrgIdProjectsProjectIdIndexRouteImport.update({
+    id: '/projects/$projectId/',
+    path: '/projects/$projectId/',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdProjectsProjectIdEditRoute =
+  OrgsOrgIdProjectsProjectIdEditRouteImport.update({
+    id: '/projects/$projectId/edit',
+    path: '/projects/$projectId/edit',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,8 +131,17 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
+  '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
+  '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
+  '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
+  '/orgs/$orgId/clients/$clientId/': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/projects/$projectId/': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -82,8 +149,17 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/orgs': typeof OrgsIndexRoute
+  '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId': typeof OrgsOrgIdIndexRoute
+  '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
+  '/orgs/$orgId/clients': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/projects': typeof OrgsOrgIdProjectsIndexRoute
+  '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
+  '/orgs/$orgId/clients/$clientId': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/projects/$projectId': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -94,8 +170,17 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
+  '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
+  '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
+  '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
+  '/orgs/$orgId/clients/$clientId/': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/projects/$projectId/': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,8 +192,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
+    | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/projects/new'
+    | '/orgs/$orgId/clients/'
+    | '/orgs/$orgId/projects/'
+    | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/projects/$projectId/edit'
+    | '/orgs/$orgId/clients/$clientId/'
+    | '/orgs/$orgId/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -116,8 +210,17 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/orgs'
+    | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId'
+    | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/projects/new'
+    | '/orgs/$orgId/clients'
+    | '/orgs/$orgId/projects'
+    | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/projects/$projectId/edit'
+    | '/orgs/$orgId/clients/$clientId'
+    | '/orgs/$orgId/projects/$projectId'
   id:
     | '__root__'
     | '/'
@@ -127,8 +230,17 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
+    | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/projects/new'
+    | '/orgs/$orgId/clients/'
+    | '/orgs/$orgId/projects/'
+    | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/projects/$projectId/edit'
+    | '/orgs/$orgId/clients/$clientId/'
+    | '/orgs/$orgId/projects/$projectId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdIndexRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/settings': {
+      id: '/orgs/$orgId/settings'
+      path: '/settings'
+      fullPath: '/orgs/$orgId/settings'
+      preLoaderRoute: typeof OrgsOrgIdSettingsRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
     '/orgs/$orgId/team': {
       id: '/orgs/$orgId/team'
       path: '/team'
@@ -204,17 +323,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdTeamRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/clients/': {
+      id: '/orgs/$orgId/clients/'
+      path: '/clients'
+      fullPath: '/orgs/$orgId/clients/'
+      preLoaderRoute: typeof OrgsOrgIdClientsIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/clients/new': {
+      id: '/orgs/$orgId/clients/new'
+      path: '/clients/new'
+      fullPath: '/orgs/$orgId/clients/new'
+      preLoaderRoute: typeof OrgsOrgIdClientsNewRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/projects/': {
+      id: '/orgs/$orgId/projects/'
+      path: '/projects'
+      fullPath: '/orgs/$orgId/projects/'
+      preLoaderRoute: typeof OrgsOrgIdProjectsIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/projects/new': {
+      id: '/orgs/$orgId/projects/new'
+      path: '/projects/new'
+      fullPath: '/orgs/$orgId/projects/new'
+      preLoaderRoute: typeof OrgsOrgIdProjectsNewRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/clients/$clientId/': {
+      id: '/orgs/$orgId/clients/$clientId/'
+      path: '/clients/$clientId'
+      fullPath: '/orgs/$orgId/clients/$clientId/'
+      preLoaderRoute: typeof OrgsOrgIdClientsClientIdIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/clients/$clientId/edit': {
+      id: '/orgs/$orgId/clients/$clientId/edit'
+      path: '/clients/$clientId/edit'
+      fullPath: '/orgs/$orgId/clients/$clientId/edit'
+      preLoaderRoute: typeof OrgsOrgIdClientsClientIdEditRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/projects/$projectId/': {
+      id: '/orgs/$orgId/projects/$projectId/'
+      path: '/projects/$projectId'
+      fullPath: '/orgs/$orgId/projects/$projectId/'
+      preLoaderRoute: typeof OrgsOrgIdProjectsProjectIdIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/projects/$projectId/edit': {
+      id: '/orgs/$orgId/projects/$projectId/edit'
+      path: '/projects/$projectId/edit'
+      fullPath: '/orgs/$orgId/projects/$projectId/edit'
+      preLoaderRoute: typeof OrgsOrgIdProjectsProjectIdEditRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
   }
 }
 
 interface OrgsOrgIdRouteRouteChildren {
+  OrgsOrgIdSettingsRoute: typeof OrgsOrgIdSettingsRoute
   OrgsOrgIdTeamRoute: typeof OrgsOrgIdTeamRoute
   OrgsOrgIdIndexRoute: typeof OrgsOrgIdIndexRoute
+  OrgsOrgIdClientsNewRoute: typeof OrgsOrgIdClientsNewRoute
+  OrgsOrgIdProjectsNewRoute: typeof OrgsOrgIdProjectsNewRoute
+  OrgsOrgIdClientsIndexRoute: typeof OrgsOrgIdClientsIndexRoute
+  OrgsOrgIdProjectsIndexRoute: typeof OrgsOrgIdProjectsIndexRoute
+  OrgsOrgIdClientsClientIdEditRoute: typeof OrgsOrgIdClientsClientIdEditRoute
+  OrgsOrgIdProjectsProjectIdEditRoute: typeof OrgsOrgIdProjectsProjectIdEditRoute
+  OrgsOrgIdClientsClientIdIndexRoute: typeof OrgsOrgIdClientsClientIdIndexRoute
+  OrgsOrgIdProjectsProjectIdIndexRoute: typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 
 const OrgsOrgIdRouteRouteChildren: OrgsOrgIdRouteRouteChildren = {
+  OrgsOrgIdSettingsRoute: OrgsOrgIdSettingsRoute,
   OrgsOrgIdTeamRoute: OrgsOrgIdTeamRoute,
   OrgsOrgIdIndexRoute: OrgsOrgIdIndexRoute,
+  OrgsOrgIdClientsNewRoute: OrgsOrgIdClientsNewRoute,
+  OrgsOrgIdProjectsNewRoute: OrgsOrgIdProjectsNewRoute,
+  OrgsOrgIdClientsIndexRoute: OrgsOrgIdClientsIndexRoute,
+  OrgsOrgIdProjectsIndexRoute: OrgsOrgIdProjectsIndexRoute,
+  OrgsOrgIdClientsClientIdEditRoute: OrgsOrgIdClientsClientIdEditRoute,
+  OrgsOrgIdProjectsProjectIdEditRoute: OrgsOrgIdProjectsProjectIdEditRoute,
+  OrgsOrgIdClientsClientIdIndexRoute: OrgsOrgIdClientsClientIdIndexRoute,
+  OrgsOrgIdProjectsProjectIdIndexRoute: OrgsOrgIdProjectsProjectIdIndexRoute,
 }
 
 const OrgsOrgIdRouteRouteWithChildren = OrgsOrgIdRouteRoute._addFileChildren(
