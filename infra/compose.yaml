@@ -12,6 +12,20 @@ x-api-env: &api-env
   # Trust X-Forwarded-For from Nginx so rate limits see the real client. Safe only because the
   # API port is bound to loopback below; never publish it publicly.
   FORWARDED_ALLOW_IPS: "*"
+  # Files live on a volume shared by api (serves downloads) and worker (renders PDFs). Set
+  # STORAGE_BACKEND=s3 with S3_* in .env to use MinIO, AWS S3 or any S3-compatible store.
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  STORAGE_LOCAL_DIR: /data/storage
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:-invoices@localhost}
 
 x-api-build: &api-build
   context: ..
@@ -67,6 +81,7 @@ services:
   api:
     image: agency-api:dev
     environment: *api-env
+    volumes: ["storage:/data/storage"]
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -77,6 +92,7 @@ services:
     image: agency-api:dev
     command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO"]
     environment: *api-env
+    volumes: ["storage:/data/storage"]
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME -t 5"]
       interval: 30s
@@ -109,3 +125,4 @@ services:
 
 volumes:
   pgdata:
+  storage:
