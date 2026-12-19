@@ -107,6 +107,7 @@ export function invoiceToForm(i: Invoice): InvoiceFormValues {
 export const invoiceSearchSchema = z.object({
   status: z.enum(["draft", "issued", "void"]).optional().catch(undefined),
   client_id: z.uuid().optional().catch(undefined),
+  from_retainer: z.boolean().optional().catch(undefined),
   q: z.string().max(50).optional().catch(undefined),
   // Opaque keyset cursor from the previous page.
   cursor: z.string().max(200).optional().catch(undefined),

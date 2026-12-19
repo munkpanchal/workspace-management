@@ -581,6 +581,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/retainers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Retainers */
+        get: operations["listRetainers"];
+        put?: never;
+        /** Create Retainer */
+        post: operations["createRetainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Missed */
+        get: operations["listMissedPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Retainer */
+        get: operations["getRetainer"];
+        put?: never;
+        post?: never;
+        /** Delete Retainer */
+        delete: operations["deleteRetainer"];
+        options?: never;
+        head?: never;
+        /** Update Retainer */
+        patch: operations["updateRetainer"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Retainer */
+        post: operations["endRetainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Retainer */
+        post: operations["pauseRetainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Periods */
+        get: operations["listRetainerPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Reopen Period */
+        delete: operations["reopenRetainerPeriod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bill Period */
+        post: operations["billRetainerPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip Period */
+        post: operations["skipRetainerPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Retainer */
+        post: operations["resumeRetainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/settings": {
         parameters: {
             query?: never;
@@ -790,6 +963,14 @@ export interface components {
              * @constant
              */
             token_type: "bearer";
+        };
+        /** BillOut */
+        BillOut: {
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
         };
         /** ClientCreate */
         ClientCreate: {
@@ -1445,6 +1626,33 @@ export interface components {
              */
             status: "active" | "suspended";
         };
+        /** MissedOut */
+        MissedOut: {
+            /** Items */
+            items: components["schemas"]["MissedPeriod"][];
+        };
+        /** MissedPeriod */
+        MissedPeriod: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Retainer Id
+             * Format: uuid
+             */
+            retainer_id: string;
+            /** Retainer Title */
+            retainer_title: string;
+        };
         /** Page[ClientOut] */
         Page_ClientOut_: {
             /** Items */
@@ -1471,6 +1679,17 @@ export interface components {
         Page_ProjectOut_: {
             /** Items */
             items: components["schemas"]["ProjectOut"][];
+            /** Limit */
+            limit: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[RetainerOut] */
+        Page_RetainerOut_: {
+            /** Items */
+            items: components["schemas"]["RetainerOut"][];
             /** Limit */
             limit: number;
             /** Page */
@@ -1606,6 +1825,25 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /** Invoice Id */
+            invoice_id?: string | null;
+            /** Invoice Number */
+            invoice_number?: string | null;
+            /** Invoice Status */
+            invoice_status?: string | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "billed" | "skipped" | "missed" | "due";
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -1706,6 +1944,110 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** RetainerCreate */
+        RetainerCreate: {
+            /**
+             * Auto Issue
+             * @default false
+             */
+            auto_issue: boolean;
+            /** Billing Day */
+            billing_day: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Gst Rate Bps */
+            gst_rate_bps: number;
+            /** Monthly Amount Paise */
+            monthly_amount_paise: number;
+            /** Project Id */
+            project_id?: string | null;
+            /** Sac Code */
+            sac_code?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Title */
+            title: string;
+        };
+        /** RetainerOut */
+        RetainerOut: {
+            /** Auto Issue */
+            auto_issue: boolean;
+            /** Billing Day */
+            billing_day: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** End Date */
+            end_date: string | null;
+            /** Gst Rate Bps */
+            gst_rate_bps: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Monthly Amount Paise */
+            monthly_amount_paise: number;
+            /** Periods Billed */
+            periods_billed: number;
+            /** Project Id */
+            project_id: string | null;
+            /** Sac Code */
+            sac_code: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "ended";
+            /** Title */
+            title: string;
+        };
+        /**
+         * RetainerPatch
+         * @description Client and status are not editable here: use pause, resume and end.
+         */
+        RetainerPatch: {
+            /** Auto Issue */
+            auto_issue?: boolean | null;
+            /** Billing Day */
+            billing_day?: number | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Gst Rate Bps */
+            gst_rate_bps?: number | null;
+            /** Monthly Amount Paise */
+            monthly_amount_paise?: number | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Sac Code */
+            sac_code?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /** SendIn */
         SendIn: {
@@ -2486,6 +2828,7 @@ export interface operations {
                 issued_to?: string | null;
                 q?: string | null;
                 payment_status?: ("unpaid" | "partial" | "paid") | null;
+                from_retainer?: boolean;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -3466,6 +3809,431 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgingReport"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRetainers: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                client_id?: string | null;
+                status?: ("active" | "paused" | "ended") | null;
+                sort?: string | null;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RetainerOut_"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetainerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listMissedPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetainerPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    endRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pauseRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRetainerPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reopenRetainerPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                period_start: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    billRetainerPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                period_start: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skipRetainerPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                period_start: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resumeRetainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                retainer_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainerOut"];
                 };
             };
             /** @description Default Response */

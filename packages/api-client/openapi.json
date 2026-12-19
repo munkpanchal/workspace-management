@@ -304,6 +304,20 @@
         "title": "AuthResponse",
         "type": "object"
       },
+      "BillOut": {
+        "properties": {
+          "invoice_id": {
+            "format": "uuid",
+            "title": "Invoice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id"
+        ],
+        "title": "BillOut",
+        "type": "object"
+      },
       "ClientCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2403,6 +2417,58 @@
         "title": "MembershipOut",
         "type": "object"
       },
+      "MissedOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MissedPeriod"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MissedOut",
+        "type": "object"
+      },
+      "MissedPeriod": {
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "retainer_id": {
+            "format": "uuid",
+            "title": "Retainer Id",
+            "type": "string"
+          },
+          "retainer_title": {
+            "title": "Retainer Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "retainer_id",
+          "retainer_title",
+          "client_id",
+          "client_name",
+          "period_start"
+        ],
+        "title": "MissedPeriod",
+        "type": "object"
+      },
       "Page_ClientOut_": {
         "properties": {
           "items": {
@@ -2494,6 +2560,37 @@
           "limit"
         ],
         "title": "Page[ProjectOut]",
+        "type": "object"
+      },
+      "Page_RetainerOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetainerOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ],
+        "title": "Page[RetainerOut]",
         "type": "object"
       },
       "PaymentCreate": {
@@ -2808,6 +2905,65 @@
         "title": "PdfLink",
         "type": "object"
       },
+      "PeriodOut": {
+        "properties": {
+          "invoice_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
+          "invoice_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Status"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "billed",
+              "skipped",
+              "missed",
+              "due"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_start",
+          "state"
+        ],
+        "title": "PeriodOut",
+        "type": "object"
+      },
       "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3103,6 +3259,330 @@
           "redis"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "RetainerCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_issue": {
+            "default": false,
+            "title": "Auto Issue",
+            "type": "boolean"
+          },
+          "billing_day": {
+            "maximum": 28.0,
+            "minimum": 1.0,
+            "title": "Billing Day",
+            "type": "integer"
+          },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "gst_rate_bps": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Gst Rate Bps",
+            "type": "integer"
+          },
+          "monthly_amount_paise": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000000000.0,
+            "title": "Monthly Amount Paise",
+            "type": "integer"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "sac_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4,8}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sac Code"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "title",
+          "monthly_amount_paise",
+          "gst_rate_bps",
+          "billing_day",
+          "start_date"
+        ],
+        "title": "RetainerCreate",
+        "type": "object"
+      },
+      "RetainerOut": {
+        "properties": {
+          "auto_issue": {
+            "title": "Auto Issue",
+            "type": "boolean"
+          },
+          "billing_day": {
+            "title": "Billing Day",
+            "type": "integer"
+          },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "gst_rate_bps": {
+            "title": "Gst Rate Bps",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "monthly_amount_paise": {
+            "title": "Monthly Amount Paise",
+            "type": "integer"
+          },
+          "periods_billed": {
+            "title": "Periods Billed",
+            "type": "integer"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "sac_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sac Code"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "client_name",
+          "project_id",
+          "title",
+          "monthly_amount_paise",
+          "gst_rate_bps",
+          "sac_code",
+          "billing_day",
+          "start_date",
+          "end_date",
+          "status",
+          "auto_issue",
+          "periods_billed",
+          "created_at"
+        ],
+        "title": "RetainerOut",
+        "type": "object"
+      },
+      "RetainerPatch": {
+        "additionalProperties": false,
+        "description": "Client and status are not editable here: use pause, resume and end.",
+        "properties": {
+          "auto_issue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Issue"
+          },
+          "billing_day": {
+            "anyOf": [
+              {
+                "maximum": 28.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Day"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "gst_rate_bps": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gst Rate Bps"
+          },
+          "monthly_amount_paise": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000000000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Amount Paise"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "sac_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4,8}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sac Code"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "RetainerPatch",
         "type": "object"
       },
       "SendIn": {
@@ -4815,6 +5295,16 @@
                 }
               ],
               "title": "Payment Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from_retainer",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "From Retainer",
+              "type": "boolean"
             }
           },
           {
@@ -6842,6 +7332,853 @@
         "summary": "Aging",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers": {
+      "get": {
+        "operationId": "listRetainers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "paused",
+                    "ended"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RetainerOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Retainers",
+        "tags": [
+          "retainers"
+        ]
+      },
+      "post": {
+        "operationId": "createRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetainerCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Retainer",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/missed": {
+      "get": {
+        "operationId": "listMissedPeriods",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Missed",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}": {
+      "delete": {
+        "operationId": "deleteRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Retainer",
+        "tags": [
+          "retainers"
+        ]
+      },
+      "get": {
+        "operationId": "getRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Retainer",
+        "tags": [
+          "retainers"
+        ]
+      },
+      "patch": {
+        "operationId": "updateRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetainerPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Retainer",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/end": {
+      "post": {
+        "operationId": "endRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Retainer",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/pause": {
+      "post": {
+        "operationId": "pauseRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause Retainer",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods": {
+      "get": {
+        "operationId": "listRetainerPeriods",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PeriodOut"
+                  },
+                  "title": "Response Listretainerperiods",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Periods",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}": {
+      "delete": {
+        "operationId": "reopenRetainerPeriod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reopen Period",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}/bill": {
+      "post": {
+        "operationId": "billRetainerPeriod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bill Period",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/periods/{period_start}/skip": {
+      "post": {
+        "operationId": "skipRetainerPeriod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Skip Period",
+        "tags": [
+          "retainers"
+        ]
+      }
+    },
+    "/api/v1/orgs/{org_id}/retainers/{retainer_id}/resume": {
+      "post": {
+        "operationId": "resumeRetainer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "retainer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Retainer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume Retainer",
+        "tags": [
+          "retainers"
         ]
       }
     },

@@ -17,6 +17,8 @@ const MATRIX = {
   "invoice:write": OAF,
   "invoice:issue": OAF,
   "invoice:void": OAF,
+  "retainer:read": ALL,
+  "retainer:write": OAF,
   "payment:read": OAF,
   "payment:write": OAF,
   "report:read": OAF,

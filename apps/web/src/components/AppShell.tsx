@@ -31,6 +31,9 @@ export function AppShell({ orgId, orgName, role, userName }: Props) {
             <Link to="/orgs/$orgId/invoices" params={{ orgId }} className={link}>
               Invoices
             </Link>
+            <Link to="/orgs/$orgId/retainers" params={{ orgId }} className={link}>
+              Retainers
+            </Link>
             {can(role, "payment:read") ? (
               <Link to="/orgs/$orgId/payments" params={{ orgId }} className={link}>
                 Payments

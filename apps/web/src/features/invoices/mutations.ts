@@ -3,6 +3,8 @@ import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-q
 import { api } from "@/lib/api";
 import { clientKeys } from "@/features/clients/queries";
 
+import { retainerKeys } from "@/features/retainers/queries";
+
 import { invoiceKeys } from "./queries";
 import type { InvoiceCreateBody, InvoicePatchBody } from "./schemas";
 
@@ -14,6 +16,8 @@ function refreshInvoices(qc: QueryClient, orgId: string, invoiceId?: string) {
     qc.invalidateQueries({ queryKey: invoiceKeys.lists(orgId) }),
     invoiceId ? qc.invalidateQueries({ queryKey: invoiceKeys.detail(orgId, invoiceId) }) : undefined,
     qc.invalidateQueries({ queryKey: clientKeys.details(orgId) }),
+    // Voiding frees a retainer month and deleting a draft skips it.
+    qc.invalidateQueries({ queryKey: retainerKeys.all(orgId) }),
   ]);
 }
 
