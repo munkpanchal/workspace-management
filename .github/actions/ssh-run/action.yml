@@ -1,0 +1,42 @@
+name: ssh-run
+description: Copy release files to the host, log it in to the registry, run one command, log out.
+inputs:
+  host: { required: true, description: DNS name or IP of the EC2 host }
+  user: { required: true, description: SSH user that owns /opt/agency and may use docker }
+  key: { required: true, description: private key for that user }
+  known-hosts: { required: true, description: the host's pinned public key line(s) }
+  registry-user: { required: true, description: user for ghcr.io }
+  registry-token: { required: true, description: token that may read packages }
+  command: { required: true, description: command to run in /opt/agency }
+  upload: { required: false, default: "", description: paths under infra/ to copy first }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        USER_NAME: ${{ inputs.user }}
+        KEY: ${{ inputs.key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        REG_USER: ${{ inputs.registry-user }}
+        REG_TOKEN: ${{ inputs.registry-token }}
+        COMMAND: ${{ inputs.command }}
+        UPLOAD: ${{ inputs.upload }}
+      run: |
+        set -euo pipefail
+        umask 077
+        dir="$RUNNER_TEMP/ssh"; mkdir -p "$dir"
+        printf '%s\n' "$KEY" > "$dir/key"
+        printf '%s\n' "$KNOWN_HOSTS" > "$dir/known_hosts"
+        ssh_opts=(-i "$dir/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                  -o UserKnownHostsFile="$dir/known_hosts" -o BatchMode=yes)
+        remote() { ssh "${ssh_opts[@]}" "$USER_NAME@$HOST" "$@"; }
+        cleanup() { remote 'docker logout ghcr.io >/dev/null 2>&1 || true' || true; rm -rf "$dir"; }
+        trap cleanup EXIT
+
+        if [ -n "$UPLOAD" ]; then
+          # shellcheck disable=SC2086
+          tar -C infra -cf - $UPLOAD | remote 'mkdir -p /opt/agency && tar -C /opt/agency -xf -'
+        fi
+        printf '%s' "$REG_TOKEN" | remote "docker login ghcr.io -u '$REG_USER' --password-stdin"
+        remote "cd /opt/agency && $COMMAND"

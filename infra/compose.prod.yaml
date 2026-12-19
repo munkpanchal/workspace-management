@@ -1,0 +1,153 @@
+# Production stack on one Docker host (EC2). Images come from a registry, tagged with the Git
+# SHA, so what runs is exactly what CI built:
+#   TAG=<sha> docker compose --env-file .env.prod -f compose.prod.yaml up -d
+# deploy.sh wraps this with a backup, the migration, a health gate and a rollback.
+name: agency
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-api-env: &api-env
+  ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  COOKIE_SECURE: "true"
+  DATABASE_URL: postgresql+asyncpg://app_runtime:${RUNTIME_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-agency}
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:?}
+  ALLOWED_ORIGINS: https://${SITE_DOMAIN:?}
+  # Nginx is the only thing that can reach the API, and it overwrites X-Forwarded-For.
+  FORWARDED_ALLOW_IPS: "*"
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-s3}
+  STORAGE_LOCAL_DIR: /data/storage
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-ap-south-1}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:?}
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16.10-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agency}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:?}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres} -d ${POSTGRES_DB:-agency}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: docker.io/library/redis:7.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    restart: "no"
+    logging: *logging
+    command:
+      - sh
+      - -c
+      - 'for i in $$(seq 1 20); do alembic upgrade head && exit 0; sleep 2; done; exit 1'
+    environment:
+      MIGRATOR_DATABASE_URL: postgresql+asyncpg://app_migrator:${MIGRATOR_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-agency}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    environment: *api-env
+    volumes: ["storage:/data/storage"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO"]
+    environment: *api-env
+    volumes: ["storage:/data/storage"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # Exactly one beat. Never scale this service above 1 or schedules fire twice.
+  beat:
+    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=INFO", "-s", "/tmp/celerybeat-schedule"]
+    environment: *api-env
+    healthcheck:
+      disable: true
+    depends_on:
+      redis: { condition: service_healthy }
+
+  web:
+    image: ${REGISTRY:?}/agency-web:${TAG:?}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+      # Makes the image export NGINX_LOCAL_RESOLVERS (read from /etc/resolv.conf) for the template.
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+    volumes:
+      # Certificates are issued by certbot on the host and mounted read-only.
+      - ${CERT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - ${ACME_WEBROOT:-/var/www/certbot}:/var/www/certbot:ro
+    depends_on:
+      - api
+
+  # On demand only: docker compose --profile tools run --rm backup backup.sh
+  backup:
+    profiles: ["tools"]
+    image: ${REGISTRY:?}/agency-backup:${TAG:?}
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_SUPERUSER:-postgres}
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:-agency}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-db}
+      BACKUP_SSE: ${BACKUP_SSE-AES256}
+      AWS_ENDPOINT_URL: ${BACKUP_ENDPOINT_URL:-}
+      AWS_DEFAULT_REGION: ${S3_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_KEY:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

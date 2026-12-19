@@ -1,0 +1,90 @@
+name: deploy
+
+# Runs after CI passes on main, builds Git-SHA-tagged images, and releases them to the EC2 host.
+# The `production` environment should require a reviewer, which makes every release a click.
+# Manual run with action=rollback returns the host to the release that was live before.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy the current main, or roll the host back one release
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      registry: ${{ steps.meta.outputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - id: meta
+        run: |
+          echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build and push api, web and backup images
+        run: |
+          set -eu
+          reg="${{ steps.meta.outputs.registry }}"; tag="${{ steps.meta.outputs.tag }}"
+          docker buildx build --push -f infra/api.Dockerfile -t "$reg/agency-api:$tag" \
+            --cache-from type=gha,scope=api --cache-to type=gha,scope=api,mode=max .
+          docker buildx build --push -f infra/web.Dockerfile --target prod -t "$reg/agency-web:$tag" \
+            --cache-from type=gha,scope=web --cache-to type=gha,scope=web,mode=max .
+          docker buildx build --push -f infra/backup/Dockerfile -t "$reg/agency-backup:$tag" .
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.images.outputs.tag }}" }
+      - name: Release
+        uses: ./.github/actions/ssh-run
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          registry-user: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+          command: ./deploy/deploy.sh ${{ needs.images.outputs.tag }}
+          upload: compose.prod.yaml deploy/deploy.sh postgres/01-roles.sh
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Roll back
+        uses: ./.github/actions/ssh-run
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          registry-user: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+          command: ./deploy/deploy.sh --rollback
