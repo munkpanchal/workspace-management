@@ -169,6 +169,13 @@ ROUTES: tuple[Route, ...] = (
     Route("delete", f"{P}/payments/{{payment_id}}/allocations/{{allocation_id}}", "payment:write"),
     Route("get", f"{P}/clients/{{client_id}}/summary", "payment:read"),
     Route("get", f"{P}/reports/aging", "report:read"),
+    Route("get", f"{P}/reports/revenue", "report:read", is_list=True),
+    Route("get", f"{P}/reports/margin", "margin:read", is_list=True),
+    Route("get", f"{P}/reports/retainers", "report:read", is_list=True),
+    Route("get", f"{P}/exports/invoices.csv", "export", is_list=True),
+    Route("get", f"{P}/exports/payments.csv", "export", is_list=True),
+    Route("get", f"{P}/exports/clients.csv", "export", is_list=True),
+    Route("get", f"{P}/audit-log", "audit:read", is_list=True),
     Route("get", f"{P}/retainers", "retainer:read", is_list=True),
     Route(
         "post",

@@ -6,8 +6,10 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.api import (
+    audit,
     auth,
     clients,
+    exports,
     files,
     health,
     invoices,
@@ -63,6 +65,8 @@ def create_app() -> FastAPI:
         invoices.router,
         payments.router,
         reports.router,
+        exports.router,
+        audit.router,
         retainers.router,
         files.router,
     ):

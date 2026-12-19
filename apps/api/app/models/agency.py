@@ -244,6 +244,18 @@ v_invoice_balances = table(
 )
 
 
+v_project_financials = table(
+    "v_project_financials",
+    column("org_id", UUID(as_uuid=True)),
+    column("project_id", UUID(as_uuid=True)),
+    column("client_id", UUID(as_uuid=True)),
+    column("revenue_taxable_paise", BigInteger),
+    column("cost_paise", BigInteger),
+    column("margin_paise", BigInteger),
+    column("margin_pct", Numeric(10, 2)),
+)
+
+
 class Retainer(Base):
     __tablename__ = "retainers"
     id: Mapped[uuid.UUID] = mapped_column(
