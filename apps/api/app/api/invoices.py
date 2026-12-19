@@ -2,9 +2,12 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from app.api.deps import TenantContext, require
+from app.api.idempotent import IdempotencyKey, run_once
+from app.core.errors import forbidden
+from app.core.permissions import has_permission
 from app.schemas.invoices import (
     InvoiceCreate,
     InvoiceOut,
@@ -15,6 +18,8 @@ from app.schemas.invoices import (
     SendIn,
     VoidIn,
 )
+from app.schemas.payments import CreditNoteCreate, CreditNoteOut
+from app.services import credit_notes
 from app.services import invoices as svc
 
 router = APIRouter(prefix="/orgs/{org_id}", tags=["invoices"])
@@ -24,7 +29,11 @@ Issue = Annotated[TenantContext, require("invoice:issue")]
 Void = Annotated[TenantContext, require("invoice:void")]
 
 
-@router.get("/invoices", operation_id="listInvoices")
+def _payments_visible(ctx: TenantContext) -> bool:
+    return has_permission(ctx.role, "payment:read")
+
+
+@router.get("/invoices", operation_id="listInvoices", response_model_exclude_unset=True)
 async def list_invoices(
     ctx: Read,
     status: Literal["draft", "issued", "void"] | None = None,
@@ -32,11 +41,16 @@ async def list_invoices(
     issued_from: date | None = None,
     issued_to: date | None = None,
     q: Annotated[str | None, Query(max_length=50)] = None,
+    payment_status: Literal["unpaid", "partial", "paid"] | None = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> InvoicePage:
+    if payment_status and not _payments_visible(ctx):
+        raise forbidden()  # filtering by payment status would reveal it
     return await svc.list_invoices(
         ctx,
+        payment_status=payment_status,
+        include_payments=_payments_visible(ctx),
         status=status,
         client_id=client_id,
         issued_from=issued_from,
@@ -48,13 +62,18 @@ async def list_invoices(
 
 
 @router.post("/invoices", status_code=201, operation_id="createInvoice")
-async def create_invoice(ctx: Write, body: InvoiceCreate) -> InvoiceOut:
-    return await svc.create_invoice(ctx, body)
+async def create_invoice(
+    ctx: Write, body: InvoiceCreate, request: Request, idempotency_key: IdempotencyKey = None
+) -> InvoiceOut:
+    out: InvoiceOut = await run_once(
+        ctx, request, body, idempotency_key, lambda c: svc.create_invoice(c, body)
+    )
+    return out
 
 
-@router.get("/invoices/{invoice_id}", operation_id="getInvoice")
+@router.get("/invoices/{invoice_id}", operation_id="getInvoice", response_model_exclude_unset=True)
 async def get_invoice(ctx: Read, invoice_id: uuid.UUID) -> InvoiceOut:
-    return await svc.get_invoice(ctx, invoice_id)
+    return await svc.get_invoice(ctx, invoice_id, include_payments=_payments_visible(ctx))
 
 
 @router.patch("/invoices/{invoice_id}", operation_id="updateInvoice")
@@ -89,3 +108,17 @@ async def send_invoice(ctx: Issue, invoice_id: uuid.UUID, body: SendIn) -> Respo
 @router.get("/invoices/{invoice_id}/pdf", operation_id="getInvoicePdf")
 async def invoice_pdf(ctx: Read, invoice_id: uuid.UUID) -> PdfLink:
     return await svc.pdf_link(ctx, invoice_id)
+
+
+@router.get("/invoices/{invoice_id}/credit-notes", operation_id="listCreditNotes")
+async def list_credit_notes(ctx: Read, invoice_id: uuid.UUID) -> list[CreditNoteOut]:
+    return await credit_notes.list_credit_notes(ctx, invoice_id)
+
+
+@router.post(
+    "/invoices/{invoice_id}/credit-notes", status_code=201, operation_id="createCreditNote"
+)
+async def create_credit_note(
+    ctx: Issue, invoice_id: uuid.UUID, body: CreditNoteCreate
+) -> CreditNoteOut:
+    return await credit_notes.create_credit_note(ctx, invoice_id, body)

@@ -13,7 +13,17 @@ from tests.conftest import unique_email
 from tests.world import COST_BODY, unique_code
 
 Ids = dict[str, str]
-ID_KEYS = ("member_id", "client_id", "contact_id", "project_id", "cost_id", "invoice_id")
+ID_KEYS = (
+    "member_id",
+    "client_id",
+    "contact_id",
+    "project_id",
+    "cost_id",
+    "invoice_id",
+    "issued_invoice_id",
+    "payment_id",
+    "allocation_id",
+)
 P = "/api/v1/orgs/{org_id}"
 
 
@@ -126,4 +136,35 @@ ROUTES: tuple[Route, ...] = (
         body=lambda i: {"to": ["billing@example.com"]},
     ),
     Route("get", f"{P}/invoices/{{invoice_id}}/pdf", "invoice:read"),
+    Route("get", f"{P}/invoices/{{invoice_id}}/credit-notes", "invoice:read"),
+    Route(
+        "post",
+        f"{P}/invoices/{{invoice_id}}/credit-notes",
+        "invoice:issue",
+        body=lambda i: {"taxable_paise": 100, "gst_rate_bps": 1800, "reason": "Discount"},
+    ),
+    Route("get", f"{P}/payments", "payment:read", is_list=True),
+    Route(
+        "post",
+        f"{P}/payments",
+        "payment:write",
+        body=lambda i: {
+            "client_id": i["client_id"],
+            "received_on": "2026-04-10",
+            "method": "upi",
+            "amount_paise": 1000,
+        },
+        body_refs_foreign=True,
+    ),
+    Route("get", f"{P}/payments/{{payment_id}}", "payment:read"),
+    Route("delete", f"{P}/payments/{{payment_id}}", "payment:write"),
+    Route(
+        "post",
+        f"{P}/payments/{{payment_id}}/allocations",
+        "payment:write",
+        body=lambda i: {"invoice_id": i["issued_invoice_id"], "cash_paise": 10},
+    ),
+    Route("delete", f"{P}/payments/{{payment_id}}/allocations/{{allocation_id}}", "payment:write"),
+    Route("get", f"{P}/clients/{{client_id}}/summary", "payment:read"),
+    Route("get", f"{P}/reports/aging", "report:read"),
 )

@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Numeric, Text, text
+from sqlalchemy import BigInteger, ForeignKey, Identity, Numeric, Text, column, table, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -172,3 +172,73 @@ class InvoiceLine(Base):
     cgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
     sgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
     igst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    received_on: Mapped[date]
+    method: Mapped[str] = mapped_column(Text)
+    reference: Mapped[str | None] = mapped_column(Text)
+    amount_paise: Mapped[int] = mapped_column(BigInteger)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+
+
+class PaymentAllocation(Base):
+    __tablename__ = "payment_allocations"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    payment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    cash_paise: Mapped[int] = mapped_column(BigInteger)
+    tds_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+
+
+class CreditNote(Base):
+    __tablename__ = "credit_notes"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    number: Mapped[str] = mapped_column(Text)
+    fy_label: Mapped[str] = mapped_column(Text)
+    issue_date: Mapped[date]
+    reason: Mapped[str] = mapped_column(Text)
+    gst_rate_bps: Mapped[int]
+    taxable_paise: Mapped[int] = mapped_column(BigInteger)
+    cgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    sgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    igst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_paise: Mapped[int] = mapped_column(BigInteger)
+    pdf_key: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+
+
+# The view is read-only, so a lightweight table() is enough; it is not part of the metadata.
+v_invoice_balances = table(
+    "v_invoice_balances",
+    column("org_id", UUID(as_uuid=True)),
+    column("invoice_id", UUID(as_uuid=True)),
+    column("client_id", UUID(as_uuid=True)),
+    column("total_paise", BigInteger),
+    column("credited_paise", BigInteger),
+    column("paid_cash_paise", BigInteger),
+    column("tds_settled_paise", BigInteger),
+    column("outstanding_paise", BigInteger),
+    column("payment_status", Text),
+    column("days_overdue"),
+)

@@ -87,6 +87,14 @@ class InvoiceSummary(BaseModel):
     subtotal_paise: int
     total_paise: int
     created_at: datetime
+    # Payment data: set only for roles with payment:read, and then null for drafts and voids.
+    # The routes use exclude_unset, so other roles do not receive even the keys.
+    credited_paise: int | None = None
+    paid_cash_paise: int | None = None
+    tds_settled_paise: int | None = None
+    outstanding_paise: int | None = None
+    payment_status: Literal["unpaid", "partial", "paid"] | None = None
+    days_overdue: int | None = None
 
 
 class InvoiceOut(InvoiceSummary):

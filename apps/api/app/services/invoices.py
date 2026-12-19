@@ -20,7 +20,17 @@ from app.domain.gst import (
     valid_place_of_supply,
 )
 from app.domain.numbering import fy_label, invoice_number, today_ist
-from app.models.agency import Client, DocCounter, Invoice, InvoiceLine, OrgSettings, Project
+from app.models.agency import (
+    Client,
+    CreditNote,
+    DocCounter,
+    Invoice,
+    InvoiceLine,
+    OrgSettings,
+    PaymentAllocation,
+    Project,
+    v_invoice_balances,
+)
 from app.models.tenancy import Organization
 from app.schemas.invoices import (
     InvoiceCreate,
@@ -34,7 +44,7 @@ from app.schemas.invoices import (
     SendIn,
 )
 from app.schemas.projects import MAX_PAISE
-from app.services import audit
+from app.services import audit, idempotency
 from app.services.common import escape_like, field_error, field_errors
 from app.tasks.dispatch import enqueue_render, enqueue_send
 
@@ -153,7 +163,64 @@ async def _build(ctx: TenantContext, inv: Invoice) -> InvoiceOut:
     return _out(inv, name, await _lines(ctx, inv.id))
 
 
-async def get_invoice(ctx: TenantContext, invoice_id: uuid.UUID) -> InvoiceOut:
+async def _invoice_balance_parts(ctx: TenantContext, inv: Invoice) -> tuple[int, int]:
+    """(credited, outstanding) for an invoice the caller has locked."""
+    credited = int(
+        (
+            await ctx.session.execute(
+                select(func.coalesce(func.sum(CreditNote.total_paise), 0)).where(
+                    CreditNote.org_id == ctx.org_id, CreditNote.invoice_id == inv.id
+                )
+            )
+        ).scalar_one()
+    )
+    cash, tds = (
+        await ctx.session.execute(
+            select(
+                func.coalesce(func.sum(PaymentAllocation.cash_paise), 0),
+                func.coalesce(func.sum(PaymentAllocation.tds_paise), 0),
+            ).where(PaymentAllocation.org_id == ctx.org_id, PaymentAllocation.invoice_id == inv.id)
+        )
+    ).one()
+    return credited, int(inv.total_paise - credited - cash - tds)
+
+
+async def _payment_fields(
+    ctx: TenantContext, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """Balances from v_invoice_balances, for roles that may see payment data."""
+    if not ids:
+        return {}
+    b = v_invoice_balances.c
+    rows = (
+        await ctx.session.execute(
+            select(
+                b.invoice_id,
+                b.credited_paise,
+                b.paid_cash_paise,
+                b.tds_settled_paise,
+                b.outstanding_paise,
+                b.payment_status,
+                b.days_overdue,
+            ).where(b.org_id == ctx.org_id, b.invoice_id.in_(ids))
+        )
+    ).all()
+    return {
+        r.invoice_id: {
+            "credited_paise": r.credited_paise,
+            "paid_cash_paise": r.paid_cash_paise,
+            "tds_settled_paise": r.tds_settled_paise,
+            "outstanding_paise": r.outstanding_paise,
+            "payment_status": r.payment_status,
+            "days_overdue": r.days_overdue,
+        }
+        for r in rows
+    }
+
+
+async def get_invoice(
+    ctx: TenantContext, invoice_id: uuid.UUID, include_payments: bool = False
+) -> InvoiceOut:
     inv = (
         await ctx.session.execute(
             select(Invoice).where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
@@ -161,7 +228,26 @@ async def get_invoice(ctx: TenantContext, invoice_id: uuid.UUID) -> InvoiceOut:
     ).scalar_one_or_none()
     if inv is None:
         raise not_found()
-    return await _build(ctx, inv)
+    out = await _build(ctx, inv)
+    if include_payments:
+        _attach(out, (await _payment_fields(ctx, [inv.id])).get(inv.id))
+    return out
+
+
+def _attach(target: Any, fields: dict[str, Any] | None) -> None:
+    """Setting the attributes marks them as set, so exclude_unset keeps them in the response."""
+    for name in _PAYMENT_FIELDS:
+        setattr(target, name, (fields or {}).get(name))
+
+
+_PAYMENT_FIELDS = (
+    "credited_paise",
+    "paid_cash_paise",
+    "tds_settled_paise",
+    "outstanding_paise",
+    "payment_status",
+    "days_overdue",
+)
 
 
 def _encode_cursor(created_at: datetime, row_id: uuid.UUID) -> str:
@@ -185,6 +271,8 @@ async def list_invoices(
     issued_from: date | None,
     issued_to: date | None,
     q: str | None,
+    payment_status: str | None,
+    include_payments: bool,
     cursor: str | None,
     limit: int,
 ) -> InvoicePage:
@@ -202,11 +290,19 @@ async def list_invoices(
     if cursor:
         stamp, row_id = _decode_cursor(cursor)
         cond.append(tuple_(Invoice.created_at, Invoice.id) < tuple_(stamp, row_id))
+    stmt = select(Invoice, Client.name.label("client_name")).join(
+        Client, (Client.id == Invoice.client_id) & (Client.org_id == Invoice.org_id)
+    )
+    if payment_status:
+        # Only issued invoices have a payment status, so this also excludes drafts and voids.
+        stmt = stmt.join(
+            v_invoice_balances,
+            (v_invoice_balances.c.invoice_id == Invoice.id)
+            & (v_invoice_balances.c.org_id == Invoice.org_id),
+        ).where(v_invoice_balances.c.payment_status == payment_status)
     rows = (
         await ctx.session.execute(
-            select(Invoice, Client.name.label("client_name"))
-            .join(Client, (Client.id == Invoice.client_id) & (Client.org_id == Invoice.org_id))
-            .where(*cond)
+            stmt.where(*cond)
             .order_by(Invoice.created_at.desc(), Invoice.id.desc())
             .limit(limit + 1)
         )
@@ -227,6 +323,10 @@ async def list_invoices(
         )
         for i, name in page
     ]
+    if include_payments:
+        extra = await _payment_fields(ctx, [i.id for i, _ in page])
+        for item in items:
+            _attach(item, extra.get(item.id))
     more = len(rows) > limit
     last = page[-1][0] if more else None
     return InvoicePage(
@@ -368,7 +468,7 @@ async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
         changes=audit.snapshot(_values(inv, len(body.lines)), _AUDIT, "new"),
     )
     out = await _build(ctx, inv)
-    await ctx.session.commit()
+    await idempotency.commit(ctx, out, 201)
     return out
 
 
@@ -439,7 +539,7 @@ async def delete_invoice(ctx: TenantContext, invoice_id: uuid.UUID) -> None:
     await ctx.session.commit()
 
 
-async def _next_number(ctx: TenantContext, doc_type: str, label: str) -> int:
+async def next_number(ctx: TenantContext, doc_type: str, label: str) -> int:
     await ctx.session.execute(
         text(
             "INSERT INTO doc_counters (org_id, doc_type, fy_label, last_number) "
@@ -531,7 +631,7 @@ async def issue_invoice(
     _apply_totals(inv, mode, totals)
 
     label = fy_label(when)
-    seq = await _next_number(ctx, "invoice", label)
+    seq = await next_number(ctx, "invoice", label)
     try:
         inv.number = invoice_number(prefix, when, seq)
     except ValueError:
@@ -571,6 +671,29 @@ async def void_invoice(ctx: TenantContext, invoice_id: uuid.UUID, reason: str) -
         return await _build(ctx, inv)
     if inv.status != "issued":
         raise AppError(409, "invoice_not_issued", "Only an issued invoice can be voided")
+    activity = (
+        await ctx.session.execute(
+            select(
+                select(func.count())
+                .select_from(PaymentAllocation)
+                .where(
+                    PaymentAllocation.org_id == ctx.org_id, PaymentAllocation.invoice_id == inv.id
+                )
+                .scalar_subquery(),
+                select(func.count())
+                .select_from(CreditNote)
+                .where(CreditNote.org_id == ctx.org_id, CreditNote.invoice_id == inv.id)
+                .scalar_subquery(),
+            )
+        )
+    ).one()
+    if any(activity):
+        raise AppError(
+            409,
+            "invoice_has_activity",
+            "This invoice has payments or credit notes. Remove the payment allocations first;"
+            " an invoice with a credit note cannot be voided.",
+        )
     count = len(await _lines(ctx, inv.id))
     before = _values(inv, count)
     inv.status = "void"

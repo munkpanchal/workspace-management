@@ -81,6 +81,8 @@ class TenantContext:
     user_id: uuid.UUID
     org_id: uuid.UUID
     role: str
+    # (key, request hash) when the caller sent an Idempotency-Key; see services/idempotency.py.
+    idem: tuple[str, str] | None = None
 
 
 async def tenant_context(
