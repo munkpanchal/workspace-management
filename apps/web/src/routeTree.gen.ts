@@ -17,7 +17,9 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as OrgsIndexRouteImport } from './routes/orgs/index'
 import { Route as OrgsOrgIdRouteRouteImport } from './routes/orgs/$orgId/route'
 import { Route as OrgsOrgIdIndexRouteImport } from './routes/orgs/$orgId/index'
+import { Route as OrgsOrgIdAuditRouteImport } from './routes/orgs/$orgId/audit'
 import { Route as OrgsOrgIdReceivablesRouteImport } from './routes/orgs/$orgId/receivables'
+import { Route as OrgsOrgIdReportsRouteImport } from './routes/orgs/$orgId/reports'
 import { Route as OrgsOrgIdSettingsRouteImport } from './routes/orgs/$orgId/settings'
 import { Route as OrgsOrgIdTeamRouteImport } from './routes/orgs/$orgId/team'
 import { Route as OrgsOrgIdClientsIndexRouteImport } from './routes/orgs/$orgId/clients/index'
@@ -81,9 +83,19 @@ const OrgsOrgIdIndexRoute = OrgsOrgIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
+const OrgsOrgIdAuditRoute = OrgsOrgIdAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
 const OrgsOrgIdReceivablesRoute = OrgsOrgIdReceivablesRouteImport.update({
   id: '/receivables',
   path: '/receivables',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdReportsRoute = OrgsOrgIdReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
 const OrgsOrgIdSettingsRoute = OrgsOrgIdSettingsRouteImport.update({
@@ -215,7 +227,9 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
+  '/orgs/$orgId/reports': typeof OrgsOrgIdReportsRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
@@ -246,7 +260,9 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/orgs': typeof OrgsIndexRoute
+  '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
+  '/orgs/$orgId/reports': typeof OrgsOrgIdReportsRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId': typeof OrgsOrgIdIndexRoute
@@ -280,7 +296,9 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
+  '/orgs/$orgId/reports': typeof OrgsOrgIdReportsRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
@@ -315,7 +333,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
+    | '/orgs/$orgId/reports'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
@@ -346,7 +366,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/orgs'
+    | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
+    | '/orgs/$orgId/reports'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId'
@@ -379,7 +401,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
+    | '/orgs/$orgId/reports'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
@@ -471,11 +495,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdIndexRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/audit': {
+      id: '/orgs/$orgId/audit'
+      path: '/audit'
+      fullPath: '/orgs/$orgId/audit'
+      preLoaderRoute: typeof OrgsOrgIdAuditRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
     '/orgs/$orgId/receivables': {
       id: '/orgs/$orgId/receivables'
       path: '/receivables'
       fullPath: '/orgs/$orgId/receivables'
       preLoaderRoute: typeof OrgsOrgIdReceivablesRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/reports': {
+      id: '/orgs/$orgId/reports'
+      path: '/reports'
+      fullPath: '/orgs/$orgId/reports'
+      preLoaderRoute: typeof OrgsOrgIdReportsRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
     '/orgs/$orgId/settings': {
@@ -636,7 +674,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface OrgsOrgIdRouteRouteChildren {
+  OrgsOrgIdAuditRoute: typeof OrgsOrgIdAuditRoute
   OrgsOrgIdReceivablesRoute: typeof OrgsOrgIdReceivablesRoute
+  OrgsOrgIdReportsRoute: typeof OrgsOrgIdReportsRoute
   OrgsOrgIdSettingsRoute: typeof OrgsOrgIdSettingsRoute
   OrgsOrgIdTeamRoute: typeof OrgsOrgIdTeamRoute
   OrgsOrgIdIndexRoute: typeof OrgsOrgIdIndexRoute
@@ -663,7 +703,9 @@ interface OrgsOrgIdRouteRouteChildren {
 }
 
 const OrgsOrgIdRouteRouteChildren: OrgsOrgIdRouteRouteChildren = {
+  OrgsOrgIdAuditRoute: OrgsOrgIdAuditRoute,
   OrgsOrgIdReceivablesRoute: OrgsOrgIdReceivablesRoute,
+  OrgsOrgIdReportsRoute: OrgsOrgIdReportsRoute,
   OrgsOrgIdSettingsRoute: OrgsOrgIdSettingsRoute,
   OrgsOrgIdTeamRoute: OrgsOrgIdTeamRoute,
   OrgsOrgIdIndexRoute: OrgsOrgIdIndexRoute,

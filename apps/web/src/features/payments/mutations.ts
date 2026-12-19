@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import { auditKeys } from "@/features/audit/queries";
 import { clientKeys } from "@/features/clients/queries";
 import { invoiceKeys } from "@/features/invoices/queries";
 import { reportKeys } from "@/features/reports/queries";
@@ -17,6 +18,7 @@ function refreshReceivables(qc: QueryClient, orgId: string) {
     qc.invalidateQueries({ queryKey: invoiceKeys.all(orgId) }),
     qc.invalidateQueries({ queryKey: clientKeys.details(orgId) }),
     qc.invalidateQueries({ queryKey: reportKeys.all(orgId) }),
+    qc.invalidateQueries({ queryKey: auditKeys.all(orgId) }),
   ]);
 }
 

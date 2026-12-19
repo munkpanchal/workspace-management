@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { auditKeys } from "@/features/audit/queries";
 import { clientKeys } from "@/features/clients/queries";
-
+import { reportKeys } from "@/features/reports/queries";
 import { retainerKeys } from "@/features/retainers/queries";
 
 import { invoiceKeys } from "./queries";
@@ -10,7 +11,8 @@ import type { InvoiceCreateBody, InvoicePatchBody } from "./schemas";
 
 // Money-critical actions are never optimistic: the screen changes only after the server answers,
 // and every one returns its invalidation so the button stays pending until fresh data arrives.
-// Issuing and voiding also change what the client page shows, so it is refreshed too.
+// Issuing and voiding also change what the client page shows, the reports (revenue, receivables,
+// margin) and the audit log, so those are refreshed too.
 function refreshInvoices(qc: QueryClient, orgId: string, invoiceId?: string) {
   return Promise.all([
     qc.invalidateQueries({ queryKey: invoiceKeys.lists(orgId) }),
@@ -18,6 +20,8 @@ function refreshInvoices(qc: QueryClient, orgId: string, invoiceId?: string) {
     qc.invalidateQueries({ queryKey: clientKeys.details(orgId) }),
     // Voiding frees a retainer month and deleting a draft skips it.
     qc.invalidateQueries({ queryKey: retainerKeys.all(orgId) }),
+    qc.invalidateQueries({ queryKey: reportKeys.all(orgId) }),
+    qc.invalidateQueries({ queryKey: auditKeys.all(orgId) }),
   ]);
 }
 

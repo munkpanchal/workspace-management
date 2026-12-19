@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import { auditKeys } from "@/features/audit/queries";
 import { clientKeys } from "@/features/clients/queries";
 import { invoiceKeys } from "@/features/invoices/queries";
+import { reportKeys } from "@/features/reports/queries";
 import { api } from "@/lib/api";
 
 import { retainerKeys } from "./queries";
@@ -15,6 +17,9 @@ function refresh(qc: QueryClient, orgId: string) {
     qc.invalidateQueries({ queryKey: retainerKeys.all(orgId) }),
     qc.invalidateQueries({ queryKey: invoiceKeys.all(orgId) }),
     qc.invalidateQueries({ queryKey: clientKeys.details(orgId) }),
+    // Pausing, ending or changing an amount moves the MRR report.
+    qc.invalidateQueries({ queryKey: reportKeys.all(orgId) }),
+    qc.invalidateQueries({ queryKey: auditKeys.all(orgId) }),
   ]);
 }
 

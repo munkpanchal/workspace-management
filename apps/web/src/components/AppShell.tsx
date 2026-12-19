@@ -44,12 +44,22 @@ export function AppShell({ orgId, orgName, role, userName }: Props) {
                 Receivables
               </Link>
             ) : null}
+            {can(role, "report:read") ? (
+              <Link to="/orgs/$orgId/reports" params={{ orgId }} className={link}>
+                Reports
+              </Link>
+            ) : null}
             <Link to="/orgs/$orgId/settings" params={{ orgId }} className={link}>
               Settings
             </Link>
             {canManageMembers(role) ? (
               <Link to="/orgs/$orgId/team" params={{ orgId }} className={link}>
                 Team
+              </Link>
+            ) : null}
+            {can(role, "audit:read") ? (
+              <Link to="/orgs/$orgId/audit" params={{ orgId }} className={link}>
+                Audit log
               </Link>
             ) : null}
           </nav>

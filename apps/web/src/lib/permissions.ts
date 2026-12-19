@@ -22,6 +22,8 @@ const MATRIX = {
   "payment:read": OAF,
   "payment:write": OAF,
   "report:read": OAF,
+  "margin:read": OAF,
+  export: OAF,
   "cost:read": OAF,
   "cost:write": OAF,
   "audit:read": OA,

@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { auditKeys } from "@/features/audit/queries";
+import { reportKeys } from "@/features/reports/queries";
 import { api } from "@/lib/api";
 
 import { projectKeys } from "./queries";
@@ -54,7 +56,7 @@ export function useDeleteProject(orgId: string, projectId: string) {
 }
 
 // A cost changes the project's cost total, so the detail (which holds the costs) and the lists
-// (which show the total) both refresh.
+// (which show the total) both refresh. It also moves margin on the reports and adds an audit entry.
 export function useSaveCost(orgId: string, projectId: string, costId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -70,6 +72,8 @@ export function useSaveCost(orgId: string, projectId: string, costId: string | n
       Promise.all([
         qc.invalidateQueries({ queryKey: projectKeys.detail(orgId, projectId) }),
         qc.invalidateQueries({ queryKey: projectKeys.lists(orgId) }),
+        qc.invalidateQueries({ queryKey: reportKeys.all(orgId) }),
+        qc.invalidateQueries({ queryKey: auditKeys.all(orgId) }),
       ]),
   });
 }
@@ -86,6 +90,8 @@ export function useDeleteCost(orgId: string, projectId: string) {
       Promise.all([
         qc.invalidateQueries({ queryKey: projectKeys.detail(orgId, projectId) }),
         qc.invalidateQueries({ queryKey: projectKeys.lists(orgId) }),
+        qc.invalidateQueries({ queryKey: reportKeys.all(orgId) }),
+        qc.invalidateQueries({ queryKey: auditKeys.all(orgId) }),
       ]),
   });
 }
