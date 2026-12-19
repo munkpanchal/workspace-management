@@ -9,6 +9,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import tempfile
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -31,6 +32,9 @@ from sqlalchemy.ext.asyncio import (
 HOST = os.environ.get("POSTGRES_HOST", "127.0.0.1")
 PORT = os.environ.get("POSTGRES_PORT", "5432")
 SUPER_USER = os.environ.get("POSTGRES_SUPERUSER", "postgres")
+# Generated files never land in the working tree.
+os.environ["STORAGE_LOCAL_DIR"] = tempfile.mkdtemp(prefix="agency-test-storage-")
+os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-0123")
 SUPER_PW = os.environ.get("POSTGRES_SUPERUSER_PASSWORD", "")
 MIGRATOR_PW = os.environ.get("MIGRATOR_PASSWORD", "")
 RUNTIME_PW = os.environ.get("RUNTIME_PASSWORD", "")
@@ -242,3 +246,17 @@ def tenant_session(engine: AsyncEngine) -> TenantSession:
             yield s
 
     return _open
+
+
+@pytest.fixture(autouse=True)
+def jobs(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, ...]]]:
+    """Capture background jobs instead of sending them to the broker.
+
+    Tests that need the effect call the task function directly (see test_invoice_pdf).
+    """
+    calls: dict[str, list[tuple[object, ...]]] = {"render": [], "send": []}
+    monkeypatch.setattr(
+        "app.services.invoices.enqueue_render", lambda *a: calls["render"].append(a)
+    )
+    monkeypatch.setattr("app.services.invoices.enqueue_send", lambda *a: calls["send"].append(a))
+    return calls

@@ -1,7 +1,8 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Text, text
+from sqlalchemy import BigInteger, ForeignKey, Identity, Numeric, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -106,3 +107,68 @@ class AuditLog(Base):
     changes: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
     request_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+
+
+class DocCounter(Base):
+    __tablename__ = "doc_counters"
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id"), primary_key=True
+    )
+    doc_type: Mapped[str] = mapped_column(Text, primary_key=True)
+    fy_label: Mapped[str] = mapped_column(Text, primary_key=True)
+    last_number: Mapped[int] = mapped_column(default=0)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    status: Mapped[str] = mapped_column(Text, default="draft")
+    number: Mapped[str | None] = mapped_column(Text)
+    fy_label: Mapped[str | None] = mapped_column(Text)
+    issue_date: Mapped[date | None]
+    due_date: Mapped[date | None]
+    place_of_supply_state_code: Mapped[str] = mapped_column(Text)
+    tax_mode: Mapped[str | None] = mapped_column(Text)
+    reverse_charge: Mapped[bool] = mapped_column(default=False)
+    subtotal_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    cgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    sgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    igst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    org_snapshot: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    client_snapshot: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    pdf_key: Mapped[str | None] = mapped_column(Text)
+    pdf_sha256: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    issued_at: Mapped[datetime | None]
+    voided_at: Mapped[datetime | None]
+    void_reason: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+    updated_at: Mapped[datetime] = mapped_column(server_default=_NOW, onupdate=_NOW)
+
+
+class InvoiceLine(Base):
+    __tablename__ = "invoice_lines"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    line_no: Mapped[int]
+    project_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    retainer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    period_start: Mapped[date | None]
+    description: Mapped[str] = mapped_column(Text)
+    sac_code: Mapped[str | None] = mapped_column(Text)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    unit_price_paise: Mapped[int] = mapped_column(BigInteger)
+    taxable_paise: Mapped[int] = mapped_column(BigInteger)
+    gst_rate_bps: Mapped[int]
+    cgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    sgst_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    igst_paise: Mapped[int] = mapped_column(BigInteger, default=0)

@@ -67,6 +67,18 @@ async def create_cost(c: httpx.AsyncClient, who: Account, project_id: str, **ext
     return str(r.json()["id"])
 
 
+async def create_invoice(
+    c: httpx.AsyncClient, who: Account, client_id: str, **extra: object
+) -> str:
+    r = await c.post(
+        f"/api/v1/orgs/{who.org_id}/invoices",
+        headers=who.headers,
+        json={"client_id": client_id, "place_of_supply_state_code": "27", **extra},
+    )
+    assert r.status_code == 201, r.text
+    return str(r.json()["id"])
+
+
 async def seed(c: httpx.AsyncClient, owner: Account) -> dict[str, str]:
     """Ids of one resource of each kind, plus a viewer member."""
     viewer = await add_member(c, owner, "viewer")
@@ -81,6 +93,7 @@ async def seed(c: httpx.AsyncClient, owner: Account) -> dict[str, str]:
         "contact_id": await create_contact(c, owner, client_id),
         "project_id": project_id,
         "cost_id": await create_cost(c, owner, project_id),
+        "invoice_id": await create_invoice(c, owner, client_id),
     }
 
 
@@ -97,4 +110,6 @@ async def fresh(
         out["project_id"] = await create_project(c, owner, ids["client_id"])
         if kind == "cost_id":
             out["cost_id"] = await create_cost(c, owner, out["project_id"])
+    elif kind == "invoice_id":
+        out["invoice_id"] = await create_invoice(c, owner, ids["client_id"])
     return out

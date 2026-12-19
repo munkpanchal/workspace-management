@@ -1,0 +1,634 @@
+import base64
+import binascii
+import uuid
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import delete, func, select, text, tuple_
+from sqlalchemy.exc import IntegrityError
+
+from app.api.deps import TenantContext
+from app.core.config import get_settings
+from app.core.errors import AppError, not_found
+from app.core.storage import get_storage, key_org
+from app.domain.gst import (
+    LineAmounts,
+    Totals,
+    is_intra_state,
+    line_amounts,
+    sum_lines,
+    valid_place_of_supply,
+)
+from app.domain.numbering import fy_label, invoice_number, today_ist
+from app.models.agency import Client, DocCounter, Invoice, InvoiceLine, OrgSettings, Project
+from app.models.tenancy import Organization
+from app.schemas.invoices import (
+    InvoiceCreate,
+    InvoiceOut,
+    InvoicePage,
+    InvoicePatch,
+    InvoiceSummary,
+    LineIn,
+    LineOut,
+    PdfLink,
+    SendIn,
+)
+from app.schemas.projects import MAX_PAISE
+from app.services import audit
+from app.services.common import escape_like, field_error, field_errors
+from app.tasks.invoices import enqueue_render, enqueue_send
+
+_AUDIT = (
+    "client_id",
+    "status",
+    "number",
+    "issue_date",
+    "due_date",
+    "place_of_supply_state_code",
+    "tax_mode",
+    "reverse_charge",
+    "subtotal_paise",
+    "cgst_paise",
+    "sgst_paise",
+    "igst_paise",
+    "total_paise",
+    "notes",
+    "void_reason",
+    "line_count",
+)
+
+
+def _values(inv: Invoice, line_count: int) -> dict[str, Any]:
+    data = {f: getattr(inv, f) for f in _AUDIT if f != "line_count"}
+    data["line_count"] = line_count
+    return data
+
+
+def _not_editable(status: str) -> AppError:
+    return AppError(
+        409, "invoice_not_editable", f"A {status} invoice cannot be changed. Use a credit note."
+    )
+
+
+async def _lock(ctx: TenantContext, invoice_id: uuid.UUID) -> Invoice:
+    inv = (
+        await ctx.session.execute(
+            select(Invoice)
+            .where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise not_found()
+    return inv
+
+
+async def _lines(ctx: TenantContext, invoice_id: uuid.UUID) -> list[InvoiceLine]:
+    return list(
+        (
+            await ctx.session.execute(
+                select(InvoiceLine)
+                .where(InvoiceLine.org_id == ctx.org_id, InvoiceLine.invoice_id == invoice_id)
+                .order_by(InvoiceLine.line_no)
+            )
+        ).scalars()
+    )
+
+
+async def _client(ctx: TenantContext, client_id: uuid.UUID, field: str = "client_id") -> Client:
+    client = (
+        await ctx.session.execute(
+            select(Client).where(Client.id == client_id, Client.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    if client is None:
+        raise field_error(field, "Client not found")
+    return client
+
+
+async def _org(ctx: TenantContext) -> tuple[Organization, OrgSettings | None]:
+    org = (
+        await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))
+    ).scalar_one()
+    settings = (
+        await ctx.session.execute(select(OrgSettings).where(OrgSettings.org_id == ctx.org_id))
+    ).scalar_one_or_none()
+    return org, settings
+
+
+def _out(inv: Invoice, client_name: str, lines: list[InvoiceLine]) -> InvoiceOut:
+    return InvoiceOut(
+        id=inv.id,
+        client_id=inv.client_id,
+        client_name=client_name,
+        status=inv.status,
+        number=inv.number,
+        fy_label=inv.fy_label,
+        issue_date=inv.issue_date,
+        due_date=inv.due_date,
+        place_of_supply_state_code=inv.place_of_supply_state_code,
+        tax_mode=inv.tax_mode,
+        reverse_charge=inv.reverse_charge,
+        subtotal_paise=inv.subtotal_paise,
+        cgst_paise=inv.cgst_paise,
+        sgst_paise=inv.sgst_paise,
+        igst_paise=inv.igst_paise,
+        total_paise=inv.total_paise,
+        notes=inv.notes,
+        issued_at=inv.issued_at,
+        voided_at=inv.voided_at,
+        void_reason=inv.void_reason,
+        has_pdf=inv.pdf_key is not None,
+        created_at=inv.created_at,
+        lines=[LineOut.model_validate(x, from_attributes=True) for x in lines],
+    )
+
+
+async def _build(ctx: TenantContext, inv: Invoice) -> InvoiceOut:
+    name = (
+        await ctx.session.execute(
+            select(Client.name).where(Client.id == inv.client_id, Client.org_id == ctx.org_id)
+        )
+    ).scalar_one()
+    return _out(inv, name, await _lines(ctx, inv.id))
+
+
+async def get_invoice(ctx: TenantContext, invoice_id: uuid.UUID) -> InvoiceOut:
+    inv = (
+        await ctx.session.execute(
+            select(Invoice).where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise not_found()
+    return await _build(ctx, inv)
+
+
+def _encode_cursor(created_at: datetime, row_id: uuid.UUID) -> str:
+    return base64.urlsafe_b64encode(f"{created_at.isoformat()}|{row_id}".encode()).decode()
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
+    try:
+        raw = base64.urlsafe_b64decode(cursor.encode()).decode()
+        stamp, row_id = raw.split("|")
+        return datetime.fromisoformat(stamp), uuid.UUID(row_id)
+    except (ValueError, binascii.Error, UnicodeDecodeError):
+        raise field_error("cursor", "Invalid cursor") from None
+
+
+async def list_invoices(
+    ctx: TenantContext,
+    *,
+    status: str | None,
+    client_id: uuid.UUID | None,
+    issued_from: date | None,
+    issued_to: date | None,
+    q: str | None,
+    cursor: str | None,
+    limit: int,
+) -> InvoicePage:
+    cond: list[Any] = [Invoice.org_id == ctx.org_id]
+    if status:
+        cond.append(Invoice.status == status)
+    if client_id:
+        cond.append(Invoice.client_id == client_id)
+    if issued_from:
+        cond.append(Invoice.issue_date >= issued_from)
+    if issued_to:
+        cond.append(Invoice.issue_date <= issued_to)
+    if q:
+        cond.append(Invoice.number.ilike(f"%{escape_like(q.strip())}%"))
+    if cursor:
+        stamp, row_id = _decode_cursor(cursor)
+        cond.append(tuple_(Invoice.created_at, Invoice.id) < tuple_(stamp, row_id))
+    rows = (
+        await ctx.session.execute(
+            select(Invoice, Client.name.label("client_name"))
+            .join(Client, (Client.id == Invoice.client_id) & (Client.org_id == Invoice.org_id))
+            .where(*cond)
+            .order_by(Invoice.created_at.desc(), Invoice.id.desc())
+            .limit(limit + 1)
+        )
+    ).all()
+    page = rows[:limit]
+    items = [
+        InvoiceSummary(
+            id=i.id,
+            client_id=i.client_id,
+            client_name=name,
+            status=i.status,
+            number=i.number,
+            issue_date=i.issue_date,
+            due_date=i.due_date,
+            subtotal_paise=i.subtotal_paise,
+            total_paise=i.total_paise,
+            created_at=i.created_at,
+        )
+        for i, name in page
+    ]
+    more = len(rows) > limit
+    last = page[-1][0] if more else None
+    return InvoicePage(
+        items=items, next_cursor=_encode_cursor(last.created_at, last.id) if last else None
+    )
+
+
+async def _check_lines(ctx: TenantContext, client_id: uuid.UUID, lines: list[LineIn]) -> None:
+    errors: dict[str, str] = {}
+    project_ids = {x.project_id for x in lines if x.project_id}
+    if project_ids:
+        owned = set(
+            (
+                await ctx.session.execute(
+                    select(Project.id).where(
+                        Project.org_id == ctx.org_id,
+                        Project.client_id == client_id,
+                        Project.id.in_(project_ids),
+                    )
+                )
+            ).scalars()
+        )
+        for i, line in enumerate(lines):
+            if line.project_id and line.project_id not in owned:
+                errors[f"lines.{i}.project_id"] = "Project not found for this client"
+    for i, line in enumerate(lines):
+        if line.quantity * line.unit_price_paise > MAX_PAISE:
+            errors[f"lines.{i}.unit_price_paise"] = "Line amount is too large"
+    if errors:
+        raise field_errors(errors)
+
+
+def _amounts(
+    lines: list[LineIn], org_state: str | None, place_of_supply: str
+) -> tuple[str | None, list[LineAmounts], Totals]:
+    """Without an organization state the supply type is unknown, so no tax is computed."""
+    if org_state is None:
+        zero = [line_amounts(x.quantity, x.unit_price_paise, 0, intra=True) for x in lines]
+        return None, zero, sum_lines(zero)
+    intra = is_intra_state(org_state, place_of_supply)
+    computed = [
+        line_amounts(x.quantity, x.unit_price_paise, x.gst_rate_bps, intra=intra) for x in lines
+    ]
+    return ("intra" if intra else "inter"), computed, sum_lines(computed)
+
+
+def _apply_totals(inv: Invoice, mode: str | None, totals: Totals) -> None:
+    inv.tax_mode = mode
+    inv.subtotal_paise = totals.subtotal_paise
+    inv.cgst_paise = totals.cgst_paise
+    inv.sgst_paise = totals.sgst_paise
+    inv.igst_paise = totals.igst_paise
+    inv.total_paise = totals.total_paise
+
+
+async def _write_lines(
+    ctx: TenantContext, invoice_id: uuid.UUID, lines: list[LineIn], amounts: list[LineAmounts]
+) -> None:
+    await ctx.session.execute(
+        delete(InvoiceLine).where(
+            InvoiceLine.org_id == ctx.org_id, InvoiceLine.invoice_id == invoice_id
+        )
+    )
+    ctx.session.add_all(
+        InvoiceLine(
+            org_id=ctx.org_id,
+            invoice_id=invoice_id,
+            line_no=n,
+            project_id=line.project_id,
+            period_start=line.period_start,
+            description=line.description,
+            sac_code=line.sac_code,
+            quantity=line.quantity,
+            unit_price_paise=line.unit_price_paise,
+            taxable_paise=amt.taxable_paise,
+            gst_rate_bps=line.gst_rate_bps,
+            cgst_paise=amt.gst.cgst_paise,
+            sgst_paise=amt.gst.sgst_paise,
+            igst_paise=amt.gst.igst_paise,
+        )
+        for n, (line, amt) in enumerate(zip(lines, amounts, strict=True), start=1)
+    )
+    await ctx.session.flush()
+
+
+def _as_in(line: InvoiceLine) -> LineIn:
+    return LineIn(
+        project_id=line.project_id,
+        period_start=line.period_start,
+        description=line.description,
+        sac_code=line.sac_code,
+        quantity=line.quantity,
+        unit_price_paise=line.unit_price_paise,
+        gst_rate_bps=line.gst_rate_bps,
+    )
+
+
+def _place(value: str | None, client: Client) -> str:
+    place = value or client.state_code
+    if place is None:
+        raise field_error(
+            "place_of_supply_state_code", "Choose the place of supply: the client has no state"
+        )
+    if not valid_place_of_supply(place):
+        raise field_error("place_of_supply_state_code", "Not a valid GST state code")
+    return place
+
+
+async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
+    client = await _client(ctx, body.client_id)
+    if client.status == "archived":
+        raise field_error("client_id", "This client is archived")
+    place = _place(body.place_of_supply_state_code, client)
+    await _check_lines(ctx, client.id, body.lines)
+    org, _ = await _org(ctx)
+    mode, amounts, totals = _amounts(body.lines, org.state_code, place)
+
+    inv = Invoice(
+        org_id=ctx.org_id,
+        client_id=client.id,
+        place_of_supply_state_code=place,
+        issue_date=body.issue_date,
+        due_date=body.due_date,
+        reverse_charge=body.reverse_charge,
+        notes=body.notes,
+        created_by=ctx.user_id,
+    )
+    _apply_totals(inv, mode, totals)
+    ctx.session.add(inv)
+    await ctx.session.flush()
+    await _write_lines(ctx, inv.id, body.lines, amounts)
+    audit.record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor_id=ctx.user_id,
+        entity_type="invoice",
+        entity_id=inv.id,
+        action="create",
+        changes=audit.snapshot(_values(inv, len(body.lines)), _AUDIT, "new"),
+    )
+    out = await _build(ctx, inv)
+    await ctx.session.commit()
+    return out
+
+
+async def update_invoice(
+    ctx: TenantContext, invoice_id: uuid.UUID, body: InvoicePatch
+) -> InvoiceOut:
+    inv = await _lock(ctx, invoice_id)
+    if inv.status != "draft":
+        raise _not_editable(inv.status)
+    existing = await _lines(ctx, inv.id)
+    before = _values(inv, len(existing))
+    client = await _client(ctx, inv.client_id)
+    sent = body.model_fields_set
+
+    if "place_of_supply_state_code" in sent and body.place_of_supply_state_code:
+        inv.place_of_supply_state_code = _place(body.place_of_supply_state_code, client)
+    for field in ("issue_date", "due_date", "notes"):
+        if field in sent:
+            setattr(inv, field, getattr(body, field))
+    if "reverse_charge" in sent and body.reverse_charge is not None:
+        inv.reverse_charge = body.reverse_charge
+    if inv.issue_date and inv.due_date and inv.due_date < inv.issue_date:
+        raise field_error("due_date", "Due date cannot be before the issue date")
+
+    lines = body.lines if body.lines is not None else [_as_in(x) for x in existing]
+    await _check_lines(ctx, client.id, lines)
+    org, _ = await _org(ctx)
+    # Recomputed on every save: the place of supply or the organization's state may have changed.
+    mode, amounts, totals = _amounts(lines, org.state_code, inv.place_of_supply_state_code)
+    _apply_totals(inv, mode, totals)
+    await _write_lines(ctx, inv.id, lines, amounts)
+    await ctx.session.flush()
+    changes = audit.diff(before, _values(inv, len(lines)), _AUDIT)
+    if changes:
+        audit.record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor_id=ctx.user_id,
+            entity_type="invoice",
+            entity_id=inv.id,
+            action="update",
+            changes=changes,
+        )
+    out = await _build(ctx, inv)
+    await ctx.session.commit()
+    return out
+
+
+async def delete_invoice(ctx: TenantContext, invoice_id: uuid.UUID) -> None:
+    inv = await _lock(ctx, invoice_id)
+    if inv.status != "draft":
+        raise AppError(
+            409,
+            "invoice_not_editable",
+            f"A {inv.status} invoice cannot be deleted. Its number stays on record.",
+        )
+    count = len(await _lines(ctx, inv.id))
+    audit.record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor_id=ctx.user_id,
+        entity_type="invoice",
+        entity_id=inv.id,
+        action="delete",
+        changes=audit.snapshot(_values(inv, count), _AUDIT, "old"),
+    )
+    await ctx.session.delete(inv)
+    await ctx.session.commit()
+
+
+async def _next_number(ctx: TenantContext, doc_type: str, label: str) -> int:
+    await ctx.session.execute(
+        text(
+            "INSERT INTO doc_counters (org_id, doc_type, fy_label, last_number) "
+            "VALUES (:o, :t, :f, 0) ON CONFLICT DO NOTHING"
+        ),
+        {"o": ctx.org_id, "t": doc_type, "f": label},
+    )
+    counter = (
+        await ctx.session.execute(
+            select(DocCounter)
+            .where(
+                DocCounter.org_id == ctx.org_id,
+                DocCounter.doc_type == doc_type,
+                DocCounter.fy_label == label,
+            )
+            .with_for_update()
+        )
+    ).scalar_one()
+    counter.last_number += 1
+    await ctx.session.flush()
+    return counter.last_number
+
+
+def _org_snapshot(org: Organization, settings: OrgSettings | None) -> dict[str, Any]:
+    return {
+        "name": org.name,
+        "legal_name": org.legal_name,
+        "gstin": org.gstin,
+        "pan": org.pan,
+        "state_code": org.state_code,
+        "address": org.address,
+        "bank_details": settings.bank_details if settings else None,
+        "invoice_footer": settings.invoice_footer if settings else None,
+    }
+
+
+def _client_snapshot(client: Client) -> dict[str, Any]:
+    return {
+        "id": str(client.id),
+        "name": client.name,
+        "legal_name": client.legal_name,
+        "gstin": client.gstin,
+        "pan": client.pan,
+        "state_code": client.state_code,
+        "billing_address": client.billing_address,
+        "email": client.email,
+    }
+
+
+async def issue_invoice(
+    ctx: TenantContext, invoice_id: uuid.UUID, issue_date: date | None
+) -> InvoiceOut:
+    # Lock order is always invoice, then counter, so concurrent issues cannot deadlock.
+    inv = await _lock(ctx, invoice_id)
+    if inv.status == "issued":
+        return await _build(ctx, inv)  # idempotent: the same invoice, unchanged
+    if inv.status != "draft":
+        raise _not_editable(inv.status)
+
+    lines = await _lines(ctx, inv.id)
+    if not lines:
+        raise AppError(422, "no_lines", "Add at least one line before issuing")
+    org, settings = await _org(ctx)
+    prefix = settings.invoice_prefix if settings else None
+    if not prefix or not org.state_code:
+        raise AppError(
+            422,
+            "organization_not_ready",
+            "Set the invoice prefix and your organization's state in Settings before issuing",
+        )
+    client = await _client(ctx, inv.client_id)
+    today = today_ist()
+    when = issue_date or inv.issue_date or today
+    if when > today:
+        raise field_error("issue_date", "The issue date cannot be in the future")
+    terms = (
+        client.payment_terms_days
+        if client.payment_terms_days is not None
+        else (settings.default_payment_terms_days if settings else 30)
+    )
+    due = inv.due_date or when + timedelta(days=terms)
+    if due < when:
+        raise field_error("due_date", "Due date cannot be before the issue date")
+
+    before = _values(inv, len(lines))
+    lines_in = [_as_in(x) for x in lines]
+    mode, amounts, totals = _amounts(lines_in, org.state_code, inv.place_of_supply_state_code)
+    await _write_lines(ctx, inv.id, lines_in, amounts)  # still a draft here, so allowed
+    _apply_totals(inv, mode, totals)
+
+    label = fy_label(when)
+    seq = await _next_number(ctx, "invoice", label)
+    try:
+        inv.number = invoice_number(prefix, when, seq)
+    except ValueError:
+        raise AppError(
+            409, "number_overflow", "This financial year's invoice numbers are used up"
+        ) from None
+    inv.fy_label = label
+    inv.issue_date = when
+    inv.due_date = due
+    inv.org_snapshot = _org_snapshot(org, settings)
+    inv.client_snapshot = _client_snapshot(client)
+    inv.status = "issued"
+    inv.issued_at = func.now()
+    try:
+        await ctx.session.flush()
+    except IntegrityError:
+        raise AppError(409, "conflict", "The invoice could not be issued; try again") from None
+    await ctx.session.refresh(inv)
+    audit.record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor_id=ctx.user_id,
+        entity_type="invoice",
+        entity_id=inv.id,
+        action="update",
+        changes=audit.diff(before, _values(inv, len(lines)), _AUDIT),
+    )
+    out = await _build(ctx, inv)
+    await ctx.session.commit()
+    enqueue_render(ctx.org_id, inv.id)  # after commit: the task must see the issued invoice
+    return out
+
+
+async def void_invoice(ctx: TenantContext, invoice_id: uuid.UUID, reason: str) -> InvoiceOut:
+    inv = await _lock(ctx, invoice_id)
+    if inv.status == "void":
+        return await _build(ctx, inv)
+    if inv.status != "issued":
+        raise AppError(409, "invoice_not_issued", "Only an issued invoice can be voided")
+    count = len(await _lines(ctx, inv.id))
+    before = _values(inv, count)
+    inv.status = "void"
+    inv.voided_at = func.now()
+    inv.void_reason = reason
+    await ctx.session.flush()
+    await ctx.session.refresh(inv)
+    audit.record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor_id=ctx.user_id,
+        entity_type="invoice",
+        entity_id=inv.id,
+        action="update",
+        changes=audit.diff(before, _values(inv, count), _AUDIT),
+    )
+    out = await _build(ctx, inv)
+    await ctx.session.commit()
+    return out
+
+
+def pdf_filename(number: str) -> str:
+    return number.replace("/", "-") + ".pdf"
+
+
+async def pdf_link(ctx: TenantContext, invoice_id: uuid.UUID) -> PdfLink:
+    inv = (
+        await ctx.session.execute(
+            select(Invoice).where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise not_found()
+    if inv.status == "draft" or inv.number is None:
+        raise AppError(409, "invoice_not_issued", "Issue the invoice to get its PDF")
+    if inv.pdf_key is None:
+        enqueue_render(ctx.org_id, inv.id)  # covers a render that failed or never ran
+        return PdfLink(status="pending")
+    if key_org(inv.pdf_key) != ctx.org_id:
+        raise not_found()
+    ttl = get_settings().download_url_ttl_seconds
+    return PdfLink(
+        status="ready",
+        url=get_storage().download_url(inv.pdf_key, pdf_filename(inv.number), ttl),
+        expires_in=ttl,
+    )
+
+
+async def send_invoice(ctx: TenantContext, invoice_id: uuid.UUID, body: SendIn) -> None:
+    inv = (
+        await ctx.session.execute(
+            select(Invoice).where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise not_found()
+    if inv.status != "issued":
+        raise AppError(409, "invoice_not_issued", "Only an issued invoice can be sent")
+    if not get_settings().smtp_host:
+        raise AppError(503, "mail_not_configured", "Email is not configured on this server")
+    enqueue_send(ctx.org_id, inv.id, [str(x) for x in body.to], body.message)

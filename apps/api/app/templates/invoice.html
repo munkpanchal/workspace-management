@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tax invoice {{ number }}</title>
+<meta name="dcterms.created" content="{{ issued_at_iso }}">
+<meta name="dcterms.modified" content="{{ issued_at_iso }}">
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 9pt; color: #111; }
+  h1 { font-size: 15pt; margin: 0 0 4mm; }
+  .row { display: flex; justify-content: space-between; gap: 10mm; }
+  .box { flex: 1; }
+  .muted { color: #555; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6mm; }
+  th, td { padding: 2mm; border-bottom: 0.3mm solid #bbb; vertical-align: top; }
+  th { text-align: left; background: #f1f1f1; }
+  .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .totals { width: 70mm; margin-left: auto; }
+  .totals td { border: 0; padding: 1mm 2mm; }
+  .totals .grand td { border-top: 0.4mm solid #111; font-weight: bold; }
+  .pre { white-space: pre-line; }
+  .foot { margin-top: 8mm; }
+</style>
+</head>
+<body>
+  <h1>{{ "Tax invoice" }}</h1>
+  <div class="row">
+    <div class="box">
+      <strong>{{ org.legal_name or org.name }}</strong><br>
+      <span class="pre">{{ org.address or "" }}</span>
+      {% if org.gstin %}<br>GSTIN: {{ org.gstin }}{% endif %}
+      {% if org.pan %}<br>PAN: {{ org.pan }}{% endif %}
+    </div>
+    <div class="box r">
+      <strong>Invoice no:</strong> {{ number }}<br>
+      <strong>Date:</strong> {{ issue_date }}<br>
+      <strong>Due date:</strong> {{ due_date }}<br>
+      <strong>Place of supply:</strong> {{ place_of_supply }}<br>
+      {% if reverse_charge %}<strong>Reverse charge applies</strong>{% endif %}
+    </div>
+  </div>
+  <div style="margin-top: 6mm">
+    <span class="muted">Billed to</span><br>
+    <strong>{{ client.legal_name or client.name }}</strong><br>
+    <span class="pre">{{ client.billing_address or "" }}</span>
+    {% if client.gstin %}<br>GSTIN: {{ client.gstin }}{% endif %}
+    {% if client.pan %}<br>PAN: {{ client.pan }}{% endif %}
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th>
+        <th class="r">Taxable</th><th class="r">GST</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for l in lines %}
+      <tr>
+        <td>{{ l.line_no }}</td><td>{{ l.description }}</td><td>{{ l.sac_code or "" }}</td>
+        <td class="r">{{ l.quantity }}</td><td class="r">{{ l.unit_price }}</td>
+        <td class="r">{{ l.taxable }}</td><td class="r">{{ l.rate }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Subtotal</td><td class="r">{{ totals.subtotal }}</td></tr>
+    {% if tax_mode == "intra" %}
+    <tr><td>CGST</td><td class="r">{{ totals.cgst }}</td></tr>
+    <tr><td>SGST</td><td class="r">{{ totals.sgst }}</td></tr>
+    {% else %}
+    <tr><td>IGST</td><td class="r">{{ totals.igst }}</td></tr>
+    {% endif %}
+    <tr class="grand"><td>Total</td><td class="r">{{ totals.total }}</td></tr>
+  </table>
+  {% if notes %}<p class="pre"><strong>Notes</strong><br>{{ notes }}</p>{% endif %}
+  {% if org.bank_details %}<p class="pre"><strong>Bank details</strong><br>{{ org.bank_details }}</p>{% endif %}
+  {% if org.invoice_footer %}<p class="foot muted pre">{{ org.invoice_footer }}</p>{% endif %}
+</body>
+</html>

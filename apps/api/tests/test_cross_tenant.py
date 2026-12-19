@@ -4,7 +4,7 @@ import httpx
 from fastapi import FastAPI
 
 from tests.conftest import Account, make_client, signup
-from tests.routes import ROUTES, Ids, Route
+from tests.routes import ID_KEYS, ROUTES, Ids, Route
 from tests.world import seed
 
 TENANT_PREFIX = "/api/v1/orgs/{org_id}"
@@ -92,16 +92,15 @@ async def test_lists_never_contain_other_tenants_rows(client: httpx.AsyncClient)
     foreign_ids = set(b_ids.values()) | {str(b.user_id), b.email}
     for route in (r for r in ROUTES if r.is_list or (r.method == "get" and r.params)):
         r = await call(client, route, a, a.org_id, a_ids)
-        assert r.status_code in (200, 403), route.path
+        # A draft has no PDF yet: 409 is the correct answer for that one route.
+        pdf_of_draft = route.path.endswith("/pdf") and r.status_code == 409
+        assert r.status_code in (200, 403) or pdf_of_draft, route.path
         leaked = [i for i in foreign_ids if i in r.text]
         assert not leaked, f"{route.path} leaked {leaked}"
 
 
 async def test_unauthenticated_is_401(app: FastAPI) -> None:
-    ids = {
-        k: str(uuid.uuid4())
-        for k in ("member_id", "client_id", "contact_id", "project_id", "cost_id")
-    }
+    ids = {k: str(uuid.uuid4()) for k in ID_KEYS}
     async with make_client(app) as c:
         for route in ROUTES:
             r = await c.request(route.method, route.path.format(org_id=uuid.uuid4(), **ids))

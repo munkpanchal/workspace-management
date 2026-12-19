@@ -13,6 +13,7 @@ from tests.conftest import unique_email
 from tests.world import COST_BODY, unique_code
 
 Ids = dict[str, str]
+ID_KEYS = ("member_id", "client_id", "contact_id", "project_id", "cost_id", "invoice_id")
 P = "/api/v1/orgs/{org_id}"
 
 
@@ -28,11 +29,7 @@ class Route:
 
     @property
     def params(self) -> list[str]:
-        return [
-            p
-            for p in ("member_id", "client_id", "contact_id", "project_id", "cost_id")
-            if "{" + p + "}" in self.path
-        ]
+        return [p for p in ID_KEYS if "{" + p + "}" in self.path]
 
     @property
     def destroys(self) -> str | None:
@@ -104,4 +101,29 @@ ROUTES: tuple[Route, ...] = (
         body=lambda i: {"description": "d"},
     ),
     Route("delete", f"{P}/projects/{{project_id}}/costs/{{cost_id}}", "cost:write"),
+    Route("get", f"{P}/invoices", "invoice:read", is_list=True),
+    Route(
+        "post",
+        f"{P}/invoices",
+        "invoice:write",
+        body=lambda i: {"client_id": i["client_id"], "place_of_supply_state_code": "27"},
+        body_refs_foreign=True,
+    ),
+    Route("get", f"{P}/invoices/{{invoice_id}}", "invoice:read"),
+    Route("patch", f"{P}/invoices/{{invoice_id}}", "invoice:write", body=lambda i: {"notes": "n"}),
+    Route("delete", f"{P}/invoices/{{invoice_id}}", "invoice:write"),
+    Route("post", f"{P}/invoices/{{invoice_id}}/issue", "invoice:issue"),
+    Route(
+        "post",
+        f"{P}/invoices/{{invoice_id}}/void",
+        "invoice:void",
+        body=lambda i: {"reason": "entered twice"},
+    ),
+    Route(
+        "post",
+        f"{P}/invoices/{{invoice_id}}/send",
+        "invoice:issue",
+        body=lambda i: {"to": ["billing@example.com"]},
+    ),
+    Route("get", f"{P}/invoices/{{invoice_id}}/pdf", "invoice:read"),
 )

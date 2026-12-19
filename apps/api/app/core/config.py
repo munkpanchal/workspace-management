@@ -1,6 +1,7 @@
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,25 @@ class Settings(BaseSettings):
     rl_refresh_ip: tuple[int, int] = (120, 60)
     rl_accept_ip: tuple[int, int] = (20, 3600)
     rl_invite_user: tuple[int, int] = (30, 3600)
+
+    # Files (invoice PDFs, logos). "local" writes under storage_local_dir and signs its own
+    # short-lived download URLs; "s3" uses any S3-compatible endpoint (AWS, MinIO, R2).
+    storage_backend: Literal["local", "s3"] = "local"
+    storage_local_dir: str = "./.storage"
+    s3_bucket: str | None = None
+    s3_endpoint_url: str | None = None
+    s3_region: str = "ap-south-1"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    download_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+
+    # Outgoing mail. Empty smtp_host means mail is not configured and sending returns 503.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = True
+    mail_from: str = "invoices@localhost"
 
     @property
     def origins(self) -> frozenset[str]:
