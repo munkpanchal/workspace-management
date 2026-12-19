@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import smtplib
 import uuid
 
@@ -13,8 +12,6 @@ from app.models.agency import Invoice, InvoiceLine
 from app.services.invoice_pdf import render_invoice_pdf, sha256
 from app.services.mailer import send_mail
 from app.tasks.celery_app import celery_app
-
-log = logging.getLogger(__name__)
 
 
 async def render_and_store(session: AsyncSession, org_id: uuid.UUID, invoice_id: uuid.UUID) -> str:
@@ -95,20 +92,3 @@ def send_invoice_task(org_id: str, invoice_id: str, to: list[str], message: str 
         body,
         (number.replace("/", "-") + ".pdf", pdf, "application/pdf"),
     )
-
-
-def enqueue_render(org_id: uuid.UUID, invoice_id: uuid.UUID) -> None:
-    """Best effort: a broker outage must not fail an issue that already committed.
-
-    The PDF endpoint enqueues again when no file exists yet, so nothing is lost.
-    """
-    try:
-        render_invoice_task.delay(str(org_id), str(invoice_id))
-    except Exception:
-        log.exception("could not enqueue PDF render for invoice %s", invoice_id)
-
-
-def enqueue_send(
-    org_id: uuid.UUID, invoice_id: uuid.UUID, to: list[str], message: str | None
-) -> None:
-    send_invoice_task.delay(str(org_id), str(invoice_id), to, message)

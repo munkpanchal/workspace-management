@@ -36,7 +36,7 @@ from app.schemas.invoices import (
 from app.schemas.projects import MAX_PAISE
 from app.services import audit
 from app.services.common import escape_like, field_error, field_errors
-from app.tasks.invoices import enqueue_render, enqueue_send
+from app.tasks.dispatch import enqueue_render, enqueue_send
 
 _AUDIT = (
     "client_id",

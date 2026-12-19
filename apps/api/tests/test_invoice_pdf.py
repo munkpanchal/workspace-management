@@ -286,3 +286,29 @@ def test_send_mail_builds_the_message_with_the_pdf(monkeypatch: pytest.MonkeyPat
     )
     with pytest.raises(ValueError, match="linefeed"):
         mailer.send_mail(["a@b.example"], "bad\nBcc: x@y.example", "Body")
+
+
+def test_a_worker_process_resolves_every_foreign_key() -> None:
+    """The Celery worker never imports the API, so models must register their own tables.
+
+    Regression: Invoice.created_by references users, and the worker crashed mapping it when
+    nothing had imported the user model. Run in a fresh interpreter to reproduce that.
+    """
+    import subprocess
+    import sys
+
+    code = (
+        "from app.models.agency import Invoice\n"
+        "from sqlalchemy.orm import configure_mappers\n"
+        "configure_mappers()\n"
+        "from sqlalchemy import select\n"
+        "str(select(Invoice))\n"
+        "from sqlalchemy.schema import sort_tables\n"
+        "from app.models.base import Base\n"
+        "sort_tables(Base.metadata.tables.values())\n"
+        "Invoice.__table__.c.created_by.foreign_keys.copy().pop().column\n"
+    )
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
