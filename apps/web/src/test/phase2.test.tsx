@@ -1,13 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 
 import { authStore } from "@/lib/auth-store";
 import { queryClient } from "@/lib/query-client";
-import { routeTree } from "@/routeTree.gen";
+import { openRoute } from "./router";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const CLIENT = "22222222-2222-4222-8222-222222222222";
@@ -76,26 +74,8 @@ afterAll(() => {
   server.close();
 });
 
-async function open(path: string) {
-  authStore.setToken("t"); // signed in; the bootstrap refresh runs only once per page load
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { queryClient, auth: authStore },
-  });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  await act(async () => {
-    await router.load();
-  });
-  return router;
-}
-
 test("list state comes from the URL and changes go back into it", async () => {
-  const router = await open(`/orgs/${ORG}/clients?page=2&sort=-name&q=acme`);
+  const router = await openRoute(`/orgs/${ORG}/clients?page=2&sort=-name&q=acme`);
   await screen.findByText("Acme Pvt Ltd");
 
   // The request carries exactly what the URL says.
@@ -115,7 +95,7 @@ test("list state comes from the URL and changes go back into it", async () => {
 });
 
 test("garbage in the URL falls back to defaults instead of failing", async () => {
-  await open(`/orgs/${ORG}/clients?page=abc&limit=9999&status=weird`);
+  await openRoute(`/orgs/${ORG}/clients?page=abc&limit=9999&status=weird`);
   await screen.findByText("Acme Pvt Ltd");
   expect(seen[0]?.searchParams.get("page")).toBe("1");
   expect(seen[0]?.searchParams.get("limit")).toBe("25");
@@ -123,7 +103,7 @@ test("garbage in the URL falls back to defaults instead of failing", async () =>
 });
 
 test("a sheet opened from the client hub leaves no overlay or scroll lock behind", async () => {
-  const router = await open(`/orgs/${ORG}/clients/${CLIENT}?tab=contacts`);
+  const router = await openRoute(`/orgs/${ORG}/clients/${CLIENT}?tab=contacts`);
   fireEvent.click(await screen.findByRole("button", { name: "Add contact" }));
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
   expect(document.body.style.pointerEvents).toBe("none");
@@ -141,11 +121,11 @@ test("a sheet opened from the client hub leaves no overlay or scroll lock behind
 
 test("a viewer sees no write actions and no cost data", async () => {
   role = "viewer";
-  await open(`/orgs/${ORG}/clients`);
+  await openRoute(`/orgs/${ORG}/clients`);
   await screen.findByText("Acme Pvt Ltd");
   expect(screen.queryByRole("link", { name: "Add client" })).not.toBeInTheDocument();
 
-  const router = await open(`/orgs/${ORG}/projects/${PROJECT}?tab=costs`);
+  const router = await openRoute(`/orgs/${ORG}/projects/${PROJECT}?tab=costs`);
   await screen.findByRole("heading", { name: /WEB-1/ });
   expect(router.state.location.pathname).toBe(`/orgs/${ORG}/projects/${PROJECT}`);
   expect(screen.queryByRole("tab", { name: "Costs" })).not.toBeInTheDocument();
@@ -156,7 +136,7 @@ test("a viewer sees no write actions and no cost data", async () => {
 });
 
 test("an owner sees cost data and write actions", async () => {
-  await open(`/orgs/${ORG}/projects/${PROJECT}`);
+  await openRoute(`/orgs/${ORG}/projects/${PROJECT}`);
   await screen.findByRole("heading", { name: /WEB-1/ });
   expect(screen.getByRole("tab", { name: "Costs" })).toBeInTheDocument();
   expect(within(screen.getByRole("main")).getByText("₹1,234.56")).toBeInTheDocument();

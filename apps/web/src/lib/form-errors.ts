@@ -27,8 +27,12 @@ export function applyApiError<T extends FieldValues>(
   if (error.status === 422 && Array.isArray(error.details)) {
     let placed = false;
     for (const d of error.details as Detail[]) {
-      const name = d.loc?.[d.loc.length - 1];
-      const field = fields.find((f) => f === (typeof name === "string" ? (aliases[name] ?? name) : name));
+      // Nested fields arrive either as ["body", "lines", 0, "quantity"] or as one dotted string.
+      const loc = (d.loc ?? []).slice(1).map(String);
+      const path = loc.join(".");
+      const last = loc[loc.length - 1];
+      const candidates = [aliases[path] ?? path, last === undefined ? "" : (aliases[last] ?? last)];
+      const field = candidates.flatMap((c) => fields.filter((f) => f === c))[0];
       if (field) {
         setError(field, { message: d.msg ?? "Invalid value" });
         placed = true;

@@ -21,10 +21,14 @@ import { Route as OrgsOrgIdSettingsRouteImport } from './routes/orgs/$orgId/sett
 import { Route as OrgsOrgIdTeamRouteImport } from './routes/orgs/$orgId/team'
 import { Route as OrgsOrgIdClientsIndexRouteImport } from './routes/orgs/$orgId/clients/index'
 import { Route as OrgsOrgIdClientsNewRouteImport } from './routes/orgs/$orgId/clients/new'
+import { Route as OrgsOrgIdInvoicesIndexRouteImport } from './routes/orgs/$orgId/invoices/index'
+import { Route as OrgsOrgIdInvoicesNewRouteImport } from './routes/orgs/$orgId/invoices/new'
 import { Route as OrgsOrgIdProjectsIndexRouteImport } from './routes/orgs/$orgId/projects/index'
 import { Route as OrgsOrgIdProjectsNewRouteImport } from './routes/orgs/$orgId/projects/new'
 import { Route as OrgsOrgIdClientsClientIdIndexRouteImport } from './routes/orgs/$orgId/clients/$clientId/index'
 import { Route as OrgsOrgIdClientsClientIdEditRouteImport } from './routes/orgs/$orgId/clients/$clientId/edit'
+import { Route as OrgsOrgIdInvoicesInvoiceIdIndexRouteImport } from './routes/orgs/$orgId/invoices/$invoiceId/index'
+import { Route as OrgsOrgIdInvoicesInvoiceIdEditRouteImport } from './routes/orgs/$orgId/invoices/$invoiceId/edit'
 import { Route as OrgsOrgIdProjectsProjectIdIndexRouteImport } from './routes/orgs/$orgId/projects/$projectId/index'
 import { Route as OrgsOrgIdProjectsProjectIdEditRouteImport } from './routes/orgs/$orgId/projects/$projectId/edit'
 
@@ -88,6 +92,16 @@ const OrgsOrgIdClientsNewRoute = OrgsOrgIdClientsNewRouteImport.update({
   path: '/clients/new',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
+const OrgsOrgIdInvoicesIndexRoute = OrgsOrgIdInvoicesIndexRouteImport.update({
+  id: '/invoices/',
+  path: '/invoices/',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdInvoicesNewRoute = OrgsOrgIdInvoicesNewRouteImport.update({
+  id: '/invoices/new',
+  path: '/invoices/new',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
 const OrgsOrgIdProjectsIndexRoute = OrgsOrgIdProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -108,6 +122,18 @@ const OrgsOrgIdClientsClientIdEditRoute =
   OrgsOrgIdClientsClientIdEditRouteImport.update({
     id: '/clients/$clientId/edit',
     path: '/clients/$clientId/edit',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdInvoicesInvoiceIdIndexRoute =
+  OrgsOrgIdInvoicesInvoiceIdIndexRouteImport.update({
+    id: '/invoices/$invoiceId/',
+    path: '/invoices/$invoiceId/',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdInvoicesInvoiceIdEditRoute =
+  OrgsOrgIdInvoicesInvoiceIdEditRouteImport.update({
+    id: '/invoices/$invoiceId/edit',
+    path: '/invoices/$invoiceId/edit',
     getParentRoute: () => OrgsOrgIdRouteRoute,
   } as any)
 const OrgsOrgIdProjectsProjectIdIndexRoute =
@@ -135,12 +161,16 @@ export interface FileRoutesByFullPath {
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/invoices/': typeof OrgsOrgIdInvoicesIndexRoute
   '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
   '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
   '/orgs/$orgId/clients/$clientId/': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/invoices/$invoiceId/': typeof OrgsOrgIdInvoicesInvoiceIdIndexRoute
   '/orgs/$orgId/projects/$projectId/': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -153,12 +183,16 @@ export interface FileRoutesByTo {
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/invoices': typeof OrgsOrgIdInvoicesIndexRoute
   '/orgs/$orgId/projects': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
   '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
   '/orgs/$orgId/clients/$clientId': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/invoices/$invoiceId': typeof OrgsOrgIdInvoicesInvoiceIdIndexRoute
   '/orgs/$orgId/projects/$projectId': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
@@ -174,12 +208,16 @@ export interface FileRoutesById {
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
+  '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
+  '/orgs/$orgId/invoices/': typeof OrgsOrgIdInvoicesIndexRoute
   '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
+  '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
   '/orgs/$orgId/projects/$projectId/edit': typeof OrgsOrgIdProjectsProjectIdEditRoute
   '/orgs/$orgId/clients/$clientId/': typeof OrgsOrgIdClientsClientIdIndexRoute
+  '/orgs/$orgId/invoices/$invoiceId/': typeof OrgsOrgIdInvoicesInvoiceIdIndexRoute
   '/orgs/$orgId/projects/$projectId/': typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -196,12 +234,16 @@ export interface FileRouteTypes {
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
     | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/invoices/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients/'
+    | '/orgs/$orgId/invoices/'
     | '/orgs/$orgId/projects/'
     | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/invoices/$invoiceId/edit'
     | '/orgs/$orgId/projects/$projectId/edit'
     | '/orgs/$orgId/clients/$clientId/'
+    | '/orgs/$orgId/invoices/$invoiceId/'
     | '/orgs/$orgId/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -214,12 +256,16 @@ export interface FileRouteTypes {
     | '/orgs/$orgId/team'
     | '/orgs/$orgId'
     | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/invoices/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients'
+    | '/orgs/$orgId/invoices'
     | '/orgs/$orgId/projects'
     | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/invoices/$invoiceId/edit'
     | '/orgs/$orgId/projects/$projectId/edit'
     | '/orgs/$orgId/clients/$clientId'
+    | '/orgs/$orgId/invoices/$invoiceId'
     | '/orgs/$orgId/projects/$projectId'
   id:
     | '__root__'
@@ -234,12 +280,16 @@ export interface FileRouteTypes {
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
     | '/orgs/$orgId/clients/new'
+    | '/orgs/$orgId/invoices/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients/'
+    | '/orgs/$orgId/invoices/'
     | '/orgs/$orgId/projects/'
     | '/orgs/$orgId/clients/$clientId/edit'
+    | '/orgs/$orgId/invoices/$invoiceId/edit'
     | '/orgs/$orgId/projects/$projectId/edit'
     | '/orgs/$orgId/clients/$clientId/'
+    | '/orgs/$orgId/invoices/$invoiceId/'
     | '/orgs/$orgId/projects/$projectId/'
   fileRoutesById: FileRoutesById
 }
@@ -337,6 +387,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdClientsNewRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/invoices/': {
+      id: '/orgs/$orgId/invoices/'
+      path: '/invoices'
+      fullPath: '/orgs/$orgId/invoices/'
+      preLoaderRoute: typeof OrgsOrgIdInvoicesIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/invoices/new': {
+      id: '/orgs/$orgId/invoices/new'
+      path: '/invoices/new'
+      fullPath: '/orgs/$orgId/invoices/new'
+      preLoaderRoute: typeof OrgsOrgIdInvoicesNewRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
     '/orgs/$orgId/projects/': {
       id: '/orgs/$orgId/projects/'
       path: '/projects'
@@ -365,6 +429,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdClientsClientIdEditRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/invoices/$invoiceId/': {
+      id: '/orgs/$orgId/invoices/$invoiceId/'
+      path: '/invoices/$invoiceId'
+      fullPath: '/orgs/$orgId/invoices/$invoiceId/'
+      preLoaderRoute: typeof OrgsOrgIdInvoicesInvoiceIdIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/invoices/$invoiceId/edit': {
+      id: '/orgs/$orgId/invoices/$invoiceId/edit'
+      path: '/invoices/$invoiceId/edit'
+      fullPath: '/orgs/$orgId/invoices/$invoiceId/edit'
+      preLoaderRoute: typeof OrgsOrgIdInvoicesInvoiceIdEditRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
     '/orgs/$orgId/projects/$projectId/': {
       id: '/orgs/$orgId/projects/$projectId/'
       path: '/projects/$projectId'
@@ -387,12 +465,16 @@ interface OrgsOrgIdRouteRouteChildren {
   OrgsOrgIdTeamRoute: typeof OrgsOrgIdTeamRoute
   OrgsOrgIdIndexRoute: typeof OrgsOrgIdIndexRoute
   OrgsOrgIdClientsNewRoute: typeof OrgsOrgIdClientsNewRoute
+  OrgsOrgIdInvoicesNewRoute: typeof OrgsOrgIdInvoicesNewRoute
   OrgsOrgIdProjectsNewRoute: typeof OrgsOrgIdProjectsNewRoute
   OrgsOrgIdClientsIndexRoute: typeof OrgsOrgIdClientsIndexRoute
+  OrgsOrgIdInvoicesIndexRoute: typeof OrgsOrgIdInvoicesIndexRoute
   OrgsOrgIdProjectsIndexRoute: typeof OrgsOrgIdProjectsIndexRoute
   OrgsOrgIdClientsClientIdEditRoute: typeof OrgsOrgIdClientsClientIdEditRoute
+  OrgsOrgIdInvoicesInvoiceIdEditRoute: typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
   OrgsOrgIdProjectsProjectIdEditRoute: typeof OrgsOrgIdProjectsProjectIdEditRoute
   OrgsOrgIdClientsClientIdIndexRoute: typeof OrgsOrgIdClientsClientIdIndexRoute
+  OrgsOrgIdInvoicesInvoiceIdIndexRoute: typeof OrgsOrgIdInvoicesInvoiceIdIndexRoute
   OrgsOrgIdProjectsProjectIdIndexRoute: typeof OrgsOrgIdProjectsProjectIdIndexRoute
 }
 
@@ -401,12 +483,16 @@ const OrgsOrgIdRouteRouteChildren: OrgsOrgIdRouteRouteChildren = {
   OrgsOrgIdTeamRoute: OrgsOrgIdTeamRoute,
   OrgsOrgIdIndexRoute: OrgsOrgIdIndexRoute,
   OrgsOrgIdClientsNewRoute: OrgsOrgIdClientsNewRoute,
+  OrgsOrgIdInvoicesNewRoute: OrgsOrgIdInvoicesNewRoute,
   OrgsOrgIdProjectsNewRoute: OrgsOrgIdProjectsNewRoute,
   OrgsOrgIdClientsIndexRoute: OrgsOrgIdClientsIndexRoute,
+  OrgsOrgIdInvoicesIndexRoute: OrgsOrgIdInvoicesIndexRoute,
   OrgsOrgIdProjectsIndexRoute: OrgsOrgIdProjectsIndexRoute,
   OrgsOrgIdClientsClientIdEditRoute: OrgsOrgIdClientsClientIdEditRoute,
+  OrgsOrgIdInvoicesInvoiceIdEditRoute: OrgsOrgIdInvoicesInvoiceIdEditRoute,
   OrgsOrgIdProjectsProjectIdEditRoute: OrgsOrgIdProjectsProjectIdEditRoute,
   OrgsOrgIdClientsClientIdIndexRoute: OrgsOrgIdClientsClientIdIndexRoute,
+  OrgsOrgIdInvoicesInvoiceIdIndexRoute: OrgsOrgIdInvoicesInvoiceIdIndexRoute,
   OrgsOrgIdProjectsProjectIdIndexRoute: OrgsOrgIdProjectsProjectIdIndexRoute,
 }
 

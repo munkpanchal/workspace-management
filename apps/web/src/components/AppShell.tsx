@@ -28,6 +28,9 @@ export function AppShell({ orgId, orgName, role, userName }: Props) {
             <Link to="/orgs/$orgId/projects" params={{ orgId }} className={link}>
               Projects
             </Link>
+            <Link to="/orgs/$orgId/invoices" params={{ orgId }} className={link}>
+              Invoices
+            </Link>
             <Link to="/orgs/$orgId/settings" params={{ orgId }} className={link}>
               Settings
             </Link>
