@@ -49,7 +49,7 @@ class InvoiceCreate(StrictModel):
     issue_date: date | None = None
     due_date: date | None = None
     reverse_charge: bool = False
-    notes: Annotated[OptStr, Field(max_length=2000)] = None
+    notes: OptStr = Field(default=None, max_length=2000)
     lines: Lines = []
 
 
@@ -58,7 +58,7 @@ class InvoicePatch(StrictModel):
     issue_date: date | None = None
     due_date: date | None = None
     reverse_charge: bool | None = None
-    notes: Annotated[OptStr, Field(max_length=2000)] = None
+    notes: OptStr = Field(default=None, max_length=2000)
     # Present means "replace all lines"; absent leaves them alone.
     lines: Lines | None = None
 
@@ -73,7 +73,7 @@ class VoidIn(StrictModel):
 
 class SendIn(StrictModel):
     to: Annotated[list[EmailStr], Field(min_length=1, max_length=5)]
-    message: Annotated[OptStr, Field(max_length=2000)] = None
+    message: OptStr = Field(default=None, max_length=2000)
 
 
 class InvoiceSummary(BaseModel):

@@ -27,9 +27,9 @@ class PaymentCreate(StrictModel):
     client_id: uuid.UUID
     received_on: date
     method: Method
-    reference: Annotated[OptStr, Field(max_length=100)] = None
+    reference: OptStr = Field(default=None, max_length=100)
     amount_paise: Annotated[int, Field(gt=0, le=MAX_PAISE)]
-    notes: Annotated[OptStr, Field(max_length=1000)] = None
+    notes: OptStr = Field(default=None, max_length=1000)
     # Optional: apply to invoices in the same request. More can be added later.
     allocations: Annotated[list[AllocationIn], Field(max_length=50)] = []
 
