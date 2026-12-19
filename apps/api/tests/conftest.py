@@ -128,6 +128,9 @@ def settings() -> Settings:
         rl_refresh_ip=(100000, 60),
         rl_accept_ip=(100000, 60),
         rl_invite_user=(100000, 60),
+        rl_export_user=(100000, 60),
+        rl_send_user=(100000, 60),
+        rl_pdf_user=(100000, 60),
     )
 
 

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     rl_refresh_ip: tuple[int, int] = (120, 60)
     rl_accept_ip: tuple[int, int] = (20, 3600)
     rl_invite_user: tuple[int, int] = (30, 3600)
+    # Per user. Exports scan a whole table, sends mail, PDF links hit storage.
+    rl_export_user: tuple[int, int] = (20, 3600)
+    rl_send_user: tuple[int, int] = (60, 3600)
+    rl_pdf_user: tuple[int, int] = (120, 60)
 
     # Files (invoice PDFs, logos). "local" writes under storage_local_dir and signs its own
     # short-lived download URLs; "s3" uses any S3-compatible endpoint (AWS, MinIO, R2).
@@ -52,6 +56,22 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_starttls: bool = True
     mail_from: str = "invoices@localhost"
+
+    @model_validator(mode="after")
+    def _production_is_strict(self) -> "Settings":
+        """Refuse to boot a production process with development shortcuts left in."""
+        if self.env != "production":
+            return self
+        problems = []
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true")
+        if "CHANGE_ME" in self.jwt_secret:
+            problems.append("JWT_SECRET still holds the placeholder")
+        if any(not o.startswith("https://") for o in self.origins) or not self.origins:
+            problems.append("ALLOWED_ORIGINS must be https origins")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
 
     @property
     def origins(self) -> frozenset[str]:

@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request, Response
 
-from app.api.deps import TenantContext, require
+from app.api.deps import LimiterDep, SettingsDep, TenantContext, require
 from app.api.idempotent import IdempotencyKey, run_once
 from app.core.errors import forbidden
 from app.core.permissions import has_permission
@@ -102,13 +102,19 @@ async def void_invoice(ctx: Void, invoice_id: uuid.UUID, body: VoidIn) -> Invoic
 
 
 @router.post("/invoices/{invoice_id}/send", status_code=202, operation_id="sendInvoice")
-async def send_invoice(ctx: Issue, invoice_id: uuid.UUID, body: SendIn) -> Response:
+async def send_invoice(
+    ctx: Issue, invoice_id: uuid.UUID, body: SendIn, limiter: LimiterDep, settings: SettingsDep
+) -> Response:
+    await limiter.hit(f"org:{ctx.org_id}:rl:send:{ctx.user_id}", settings.rl_send_user)
     await svc.send_invoice(ctx, invoice_id, body)
     return Response(status_code=202)
 
 
 @router.get("/invoices/{invoice_id}/pdf", operation_id="getInvoicePdf")
-async def invoice_pdf(ctx: Read, invoice_id: uuid.UUID) -> PdfLink:
+async def invoice_pdf(
+    ctx: Read, invoice_id: uuid.UUID, limiter: LimiterDep, settings: SettingsDep
+) -> PdfLink:
+    await limiter.hit(f"org:{ctx.org_id}:rl:pdf:{ctx.user_id}", settings.rl_pdf_user)
     return await svc.pdf_link(ctx, invoice_id)
 
 

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import TenantContext, require
+from app.api.deps import LimiterDep, SettingsDep, TenantContext, require
 from app.core.errors import forbidden
 from app.core.permissions import has_permission
 from app.domain.numbering import today_ist
@@ -27,6 +27,10 @@ def _csv(ctx: TenantContext, name: str, body: object) -> StreamingResponse:
     )
 
 
+async def _throttle(ctx: TenantContext, limiter: LimiterDep, settings: SettingsDep) -> None:
+    await limiter.hit(f"org:{ctx.org_id}:rl:export:{ctx.user_id}", settings.rl_export_user)
+
+
 def _needs_payments(ctx: TenantContext) -> None:
     # These files carry payment figures, so they also need payment:read.
     if not has_permission(ctx.role, "payment:read"):
@@ -40,8 +44,12 @@ async def export_invoices(
     client_id: uuid.UUID | None = None,
     issued_from: date | None = None,
     issued_to: date | None = None,
+    *,
+    limiter: LimiterDep,
+    settings: SettingsDep,
 ) -> StreamingResponse:
     _needs_payments(ctx)
+    await _throttle(ctx, limiter, settings)
     stmt = svc.invoices_query(
         ctx, status=status, client_id=client_id, issued_from=issued_from, issued_to=issued_to
     )
@@ -56,8 +64,12 @@ async def export_payments(
     client_id: uuid.UUID | None = None,
     received_from: date | None = None,
     received_to: date | None = None,
+    *,
+    limiter: LimiterDep,
+    settings: SettingsDep,
 ) -> StreamingResponse:
     _needs_payments(ctx)
+    await _throttle(ctx, limiter, settings)
     stmt = svc.payments_query(
         ctx, client_id=client_id, received_from=received_from, received_to=received_to
     )
@@ -68,8 +80,12 @@ async def export_payments(
 
 @router.get("/clients.csv", operation_id="exportClients")
 async def export_clients(
-    ctx: Export, status: Literal["active", "archived"] | None = None
+    ctx: Export,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+    status: Literal["active", "archived"] | None = None,
 ) -> StreamingResponse:
+    await _throttle(ctx, limiter, settings)
     stmt = svc.clients_query(ctx, status=status)
     return _csv(
         ctx, "clients", svc.stream_csv(ctx.session, svc.CLIENT_HEADER, stmt, svc.client_row)

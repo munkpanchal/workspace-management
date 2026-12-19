@@ -8,7 +8,7 @@ celery_app = Celery(
     "agency",
     broker=str(settings.redis_url),
     backend=str(settings.redis_url),
-    include=["app.tasks.invoices", "app.tasks.retainers"],
+    include=["app.tasks.invoices", "app.tasks.retainers", "app.tasks.maintenance"],
 )
 celery_app.conf.update(
     timezone="Asia/Kolkata",
@@ -21,6 +21,10 @@ celery_app.conf.update(
         "bill-due-retainers": {
             "task": "retainers.bill_due",
             "schedule": crontab(hour=6, minute=0),
+        },
+        "purge-idempotency-keys": {
+            "task": "maintenance.purge_idempotency_keys",
+            "schedule": crontab(hour=3, minute=0),
         },
     },
 )

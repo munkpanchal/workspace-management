@@ -24,7 +24,7 @@ from app.api import (
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestIdMiddleware
+from app.core.middleware import ApiHeadersMiddleware, RequestIdMiddleware
 from app.db.session import make_engine, wait_for_db
 
 
@@ -43,12 +43,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    production = get_settings().env == "production"
     app = FastAPI(
         title="Agency API",
         version="0.1.0",
         lifespan=lifespan,
+        # The schema and the interactive docs are for development; production does not serve them.
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
         responses={"default": {"model": ErrorResponse}},
     )
+    app.add_middleware(ApiHeadersMiddleware)
     app.add_middleware(RequestIdMiddleware)
     install_error_handlers(app)
     # Probes live at the root for containers; the same routes are in the versioned,
