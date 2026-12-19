@@ -26,6 +26,8 @@ catalog:
   react-hook-form: ^7.93.0
   "@hookform/resolvers": ^7.0.22
   msw: ^3.0.11
+  "@playwright/test": ^1.66.1
+  "@types/node": ^24
 
 minimumReleaseAgeExclude:
   - "@radix-ui/react-accessible-icon@1.2.5"

@@ -96,4 +96,31 @@ jobs:
       - uses: aquasecurity/trivy-action@0.28.0
         with: { image-ref: agency-web:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
 
-  # End-to-end (Playwright against compose) and Git-SHA image builds are added in phases 6 and 7.
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      # Throwaway values for a stack that lives for this job only.
+      POSTGRES_SUPERUSER_PASSWORD: ci
+      MIGRATOR_PASSWORD: ci-migrator
+      RUNTIME_PASSWORD: ci-runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Generate a one-off signing key
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: docker compose -f infra/compose.yaml up -d --build
+      - name: Wait for the API behind Nginx
+        run: curl --retry 40 --retry-delay 3 --retry-connrefused -fsS http://localhost:8080/api/v1/readyz
+      - run: pnpm --filter @workspace/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @workspace/e2e run e2e
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f infra/compose.yaml logs --no-color --tail=200
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-traces, path: apps/e2e/test-results, retention-days: 7 }
+
+  # Git-SHA image builds are added in phase 7.
