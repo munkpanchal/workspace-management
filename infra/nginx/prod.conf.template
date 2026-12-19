@@ -1,0 +1,73 @@
+# Rendered by the Nginx image's entrypoint: ${SITE_DOMAIN} is replaced, Nginx variables are not.
+# Resolve the API per request instead of at startup. Nginx otherwise exits when the api container
+# is missing for a moment (a failed release) and keeps a stale address after the API restarts.
+# NGINX_LOCAL_RESOLVERS is filled in by the image from /etc/resolv.conf, so this works under
+# Docker (127.0.0.11) and Podman (the network's DNS) alike.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+server {
+    listen 8080;
+    server_name ${SITE_DOMAIN};
+    server_tokens off;
+
+    location = /nginx-health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    # Let's Encrypt HTTP-01 challenges for renewal. Everything else moves to HTTPS.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+    server_tokens off;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    ssl_certificate     /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    location /api/v1/auth/ {
+        include /etc/nginx/security-headers.conf;
+        limit_req zone=api_auth burst=20 nodelay;
+        include /etc/nginx/api-proxy.conf;
+        set $api_upstream http://api:8000;
+        proxy_pass $api_upstream;
+    }
+
+    location /api/ {
+        include /etc/nginx/security-headers.conf;
+        limit_req zone=api_general burst=100 nodelay;
+        limit_conn per_ip_conn 40;
+        include /etc/nginx/api-proxy.conf;
+        set $api_upstream http://api:8000;
+        proxy_pass $api_upstream;
+    }
+
+    location /assets/ {
+        include /etc/nginx/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}
