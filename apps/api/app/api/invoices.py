@@ -42,6 +42,7 @@ async def list_invoices(
     issued_to: date | None = None,
     q: Annotated[str | None, Query(max_length=50)] = None,
     payment_status: Literal["unpaid", "partial", "paid"] | None = None,
+    from_retainer: bool = False,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> InvoicePage:
@@ -50,6 +51,7 @@ async def list_invoices(
     return await svc.list_invoices(
         ctx,
         payment_status=payment_status,
+        from_retainer=from_retainer,
         include_payments=_payments_visible(ctx),
         status=status,
         client_id=client_id,

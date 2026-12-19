@@ -29,6 +29,7 @@ from app.models.agency import (
     OrgSettings,
     PaymentAllocation,
     Project,
+    RetainerPeriod,
     v_invoice_balances,
 )
 from app.models.tenancy import Organization
@@ -272,6 +273,7 @@ async def list_invoices(
     issued_to: date | None,
     q: str | None,
     payment_status: str | None,
+    from_retainer: bool,
     include_payments: bool,
     cursor: str | None,
     limit: int,
@@ -287,6 +289,12 @@ async def list_invoices(
         cond.append(Invoice.issue_date <= issued_to)
     if q:
         cond.append(Invoice.number.ilike(f"%{escape_like(q.strip())}%"))
+    if from_retainer:
+        cond.append(
+            select(RetainerPeriod.id)
+            .where(RetainerPeriod.org_id == Invoice.org_id, RetainerPeriod.invoice_id == Invoice.id)
+            .exists()
+        )
     if cursor:
         stamp, row_id = _decode_cursor(cursor)
         cond.append(tuple_(Invoice.created_at, Invoice.id) < tuple_(stamp, row_id))
@@ -382,8 +390,16 @@ def _apply_totals(inv: Invoice, mode: str | None, totals: Totals) -> None:
     inv.total_paise = totals.total_paise
 
 
+def _retainer_by_period(existing: list[InvoiceLine]) -> dict[date, uuid.UUID]:
+    return {x.period_start: x.retainer_id for x in existing if x.period_start and x.retainer_id}
+
+
 async def _write_lines(
-    ctx: TenantContext, invoice_id: uuid.UUID, lines: list[LineIn], amounts: list[LineAmounts]
+    ctx: TenantContext,
+    invoice_id: uuid.UUID,
+    lines: list[LineIn],
+    amounts: list[LineAmounts],
+    retainer_ids: list[uuid.UUID | None] | None = None,
 ) -> None:
     await ctx.session.execute(
         delete(InvoiceLine).where(
@@ -396,6 +412,7 @@ async def _write_lines(
             invoice_id=invoice_id,
             line_no=n,
             project_id=line.project_id,
+            retainer_id=retainer_ids[n - 1] if retainer_ids else None,
             period_start=line.period_start,
             description=line.description,
             sac_code=line.sac_code,
@@ -435,7 +452,14 @@ def _place(value: str | None, client: Client) -> str:
     return place
 
 
-async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
+async def create_draft(
+    ctx: TenantContext,
+    body: InvoiceCreate,
+    *,
+    invoice_id: uuid.UUID | None = None,
+    retainer_id: uuid.UUID | None = None,
+) -> Invoice:
+    """Adds a draft and its lines to the session without committing. Shared with the scheduler."""
     client = await _client(ctx, body.client_id)
     if client.status == "archived":
         raise field_error("client_id", "This client is archived")
@@ -445,6 +469,7 @@ async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
     mode, amounts, totals = _amounts(body.lines, org.state_code, place)
 
     inv = Invoice(
+        **({"id": invoice_id} if invoice_id else {}),
         org_id=ctx.org_id,
         client_id=client.id,
         place_of_supply_state_code=place,
@@ -457,7 +482,7 @@ async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
     _apply_totals(inv, mode, totals)
     ctx.session.add(inv)
     await ctx.session.flush()
-    await _write_lines(ctx, inv.id, body.lines, amounts)
+    await _write_lines(ctx, inv.id, body.lines, amounts, [retainer_id] * len(body.lines))
     audit.record(
         ctx.session,
         org_id=ctx.org_id,
@@ -467,6 +492,11 @@ async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
         action="create",
         changes=audit.snapshot(_values(inv, len(body.lines)), _AUDIT, "new"),
     )
+    return inv
+
+
+async def create_invoice(ctx: TenantContext, body: InvoiceCreate) -> InvoiceOut:
+    inv = await create_draft(ctx, body)
     out = await _build(ctx, inv)
     await idempotency.commit(ctx, out, 201)
     return out
@@ -499,7 +529,15 @@ async def update_invoice(
     # Recomputed on every save: the place of supply or the organization's state may have changed.
     mode, amounts, totals = _amounts(lines, org.state_code, inv.place_of_supply_state_code)
     _apply_totals(inv, mode, totals)
-    await _write_lines(ctx, inv.id, lines, amounts)
+    # A retainer draft keeps its link on the line that still bills the same period.
+    link = _retainer_by_period(existing)
+    await _write_lines(
+        ctx,
+        inv.id,
+        lines,
+        amounts,
+        [link.get(x.period_start) if x.period_start else None for x in lines],
+    )
     await ctx.session.flush()
     changes = audit.diff(before, _values(inv, len(lines)), _AUDIT)
     if changes:
@@ -627,7 +665,9 @@ async def issue_invoice(
     before = _values(inv, len(lines))
     lines_in = [_as_in(x) for x in lines]
     mode, amounts, totals = _amounts(lines_in, org.state_code, inv.place_of_supply_state_code)
-    await _write_lines(ctx, inv.id, lines_in, amounts)  # still a draft here, so allowed
+    await _write_lines(
+        ctx, inv.id, lines_in, amounts, [x.retainer_id for x in lines]
+    )  # still a draft here, so allowed
     _apply_totals(inv, mode, totals)
 
     label = fy_label(when)
@@ -696,6 +736,12 @@ async def void_invoice(ctx: TenantContext, invoice_id: uuid.UUID, reason: str) -
         )
     count = len(await _lines(ctx, inv.id))
     before = _values(inv, count)
+    # The month can be billed again, on purpose, by the next scheduler run or by hand.
+    await ctx.session.execute(
+        delete(RetainerPeriod).where(
+            RetainerPeriod.org_id == ctx.org_id, RetainerPeriod.invoice_id == inv.id
+        )
+    )
     inv.status = "void"
     inv.voided_at = func.now()
     inv.void_reason = reason

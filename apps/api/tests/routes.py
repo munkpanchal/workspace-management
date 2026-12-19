@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from tests.conftest import unique_email
-from tests.world import COST_BODY, unique_code
+from tests.world import COST_BODY, RETAINER, unique_code
 
 Ids = dict[str, str]
 ID_KEYS = (
@@ -23,6 +23,8 @@ ID_KEYS = (
     "issued_invoice_id",
     "payment_id",
     "allocation_id",
+    "retainer_id",
+    "period_start",  # a date, not a resource: never swapped for a foreign one
 )
 P = "/api/v1/orgs/{org_id}"
 
@@ -39,7 +41,7 @@ class Route:
 
     @property
     def params(self) -> list[str]:
-        return [p for p in ID_KEYS if "{" + p + "}" in self.path]
+        return [p for p in ID_KEYS if p != "period_start" and "{" + p + "}" in self.path]
 
     @property
     def destroys(self) -> str | None:
@@ -167,4 +169,25 @@ ROUTES: tuple[Route, ...] = (
     Route("delete", f"{P}/payments/{{payment_id}}/allocations/{{allocation_id}}", "payment:write"),
     Route("get", f"{P}/clients/{{client_id}}/summary", "payment:read"),
     Route("get", f"{P}/reports/aging", "report:read"),
+    Route("get", f"{P}/retainers", "retainer:read", is_list=True),
+    Route(
+        "post",
+        f"{P}/retainers",
+        "retainer:write",
+        body=lambda i: {"client_id": i["client_id"], **RETAINER},
+        body_refs_foreign=True,
+    ),
+    Route("get", f"{P}/retainers/missed", "retainer:read", is_list=True),
+    Route("get", f"{P}/retainers/{{retainer_id}}", "retainer:read"),
+    Route(
+        "patch", f"{P}/retainers/{{retainer_id}}", "retainer:write", body=lambda i: {"title": "T"}
+    ),
+    Route("delete", f"{P}/retainers/{{retainer_id}}", "retainer:write"),
+    Route("post", f"{P}/retainers/{{retainer_id}}/pause", "retainer:write"),
+    Route("post", f"{P}/retainers/{{retainer_id}}/resume", "retainer:write"),
+    Route("post", f"{P}/retainers/{{retainer_id}}/end", "retainer:write"),
+    Route("get", f"{P}/retainers/{{retainer_id}}/periods", "retainer:read"),
+    Route("post", f"{P}/retainers/{{retainer_id}}/periods/{{period_start}}/bill", "retainer:write"),
+    Route("post", f"{P}/retainers/{{retainer_id}}/periods/{{period_start}}/skip", "retainer:write"),
+    Route("delete", f"{P}/retainers/{{retainer_id}}/periods/{{period_start}}", "retainer:write"),
 )

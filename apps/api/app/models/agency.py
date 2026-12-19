@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Numeric, Text, column, table, text
+from sqlalchemy import BigInteger, ForeignKey, Identity, Numeric, Text, column, func, table, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -242,3 +242,38 @@ v_invoice_balances = table(
     column("payment_status", Text),
     column("days_overdue"),
 )
+
+
+class Retainer(Base):
+    __tablename__ = "retainers"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    title: Mapped[str] = mapped_column(Text)
+    monthly_amount_paise: Mapped[int] = mapped_column(BigInteger)
+    gst_rate_bps: Mapped[int]
+    sac_code: Mapped[str | None] = mapped_column(Text)
+    billing_day: Mapped[int]
+    start_date: Mapped[date]
+    end_date: Mapped[date | None]
+    status: Mapped[str] = mapped_column(Text, default="active")
+    auto_issue: Mapped[bool] = mapped_column(default=False)
+    paused_on: Mapped[date | None]
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)
+    updated_at: Mapped[datetime] = mapped_column(server_default=_NOW, onupdate=func.now())
+
+
+class RetainerPeriod(Base):
+    __tablename__ = "retainer_periods"
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_GEN_UUID
+    )
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"))
+    retainer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    period_start: Mapped[date]
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(server_default=_NOW)

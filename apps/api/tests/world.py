@@ -122,13 +122,44 @@ async def create_payment(
     return r.json()  # type: ignore[no-any-return]
 
 
+RETAINER = {
+    "title": "Monthly SEO",
+    "monthly_amount_paise": 5000000,
+    "gst_rate_bps": 1800,
+    "billing_day": 5,
+    "start_date": "2026-01-01",
+}
+
+
+async def create_retainer(
+    c: httpx.AsyncClient, who: Account, client_id: str, **extra: object
+) -> dict[str, Any]:
+    r = await c.post(
+        f"/api/v1/orgs/{who.org_id}/retainers",
+        headers=who.headers,
+        json={"client_id": client_id, **RETAINER, **extra},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()  # type: ignore[no-any-return]
+
+
+async def create_skipped_retainer(c: httpx.AsyncClient, who: Account, client_id: str) -> str:
+    """A retainer whose first month is skipped: gives period routes something to act on."""
+    rid = str((await create_retainer(c, who, client_id))["id"])
+    r = await c.post(
+        f"/api/v1/orgs/{who.org_id}/retainers/{rid}/periods/2026-01-01/skip", headers=who.headers
+    )
+    assert r.status_code == 204, r.text
+    return rid
+
+
 async def seed(c: httpx.AsyncClient, owner: Account) -> dict[str, str]:
     """Ids of one resource of each kind, plus a viewer member."""
     viewer = await add_member(c, owner, "viewer")
     members = (await c.get(f"/api/v1/orgs/{owner.org_id}/members", headers=owner.headers)).json()[
         "items"
     ]
-    client_id = await create_client(c, owner)
+    client_id = await create_client(c, owner, state_code="27")
     project_id = await create_project(c, owner, client_id)
     await c.put(
         f"/api/v1/orgs/{owner.org_id}/settings",
@@ -140,6 +171,8 @@ async def seed(c: httpx.AsyncClient, owner: Account) -> dict[str, str]:
         c, owner, client_id, allocations=[{"invoice_id": issued, "cash_paise": 100}]
     )
     return {
+        "retainer_id": await create_skipped_retainer(c, owner, client_id),
+        "period_start": "2026-01-01",
         "payment_id": payment["id"],
         "allocation_id": payment["allocations"][0]["id"],
         "issued_invoice_id": issued,
@@ -167,6 +200,8 @@ async def fresh(
             out["cost_id"] = await create_cost(c, owner, out["project_id"])
     elif kind == "invoice_id":
         out["invoice_id"] = await create_invoice(c, owner, ids["client_id"])
+    elif kind == "retainer_id":
+        out["retainer_id"] = await create_skipped_retainer(c, owner, ids["client_id"])
     elif kind in ("payment_id", "allocation_id"):
         made = await create_payment(
             c,

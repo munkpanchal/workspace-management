@@ -89,7 +89,8 @@ async def test_bodies_that_name_a_foreign_id_are_rejected(client: httpx.AsyncCli
 
 async def test_lists_never_contain_other_tenants_rows(client: httpx.AsyncClient) -> None:
     a, a_ids, b, b_ids = await _two_orgs(client)
-    foreign_ids = set(b_ids.values()) | {str(b.user_id), b.email}
+    # period_start is a plain date shared by every seeded org, not a resource id.
+    foreign_ids = {v for k, v in b_ids.items() if k != "period_start"} | {str(b.user_id), b.email}
     for route in (r for r in ROUTES if r.is_list or (r.method == "get" and r.params)):
         r = await call(client, route, a, a.org_id, a_ids)
         # A draft has no PDF yet: 409 is the correct answer for that one route.

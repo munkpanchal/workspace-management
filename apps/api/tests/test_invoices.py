@@ -515,7 +515,8 @@ async def test_invoice_changes_are_audited(
             (
                 await s.execute(
                     text(
-                        "SELECT action FROM audit_log WHERE entity_type = 'invoice' AND entity_id = :i"
+                        "SELECT action FROM audit_log WHERE entity_type = 'invoice' "
+                        "AND entity_id = :i ORDER BY id"
                     ),
                     {"i": doomed["id"]},
                 )
