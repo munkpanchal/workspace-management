@@ -10,6 +10,9 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { formatBps } from "@/lib/money";
 import { can, type Role } from "@/lib/permissions";
 
+import { BalancePanel } from "@/features/payments/components/BalancePanel";
+import { CreditNotes } from "@/features/payments/components/CreditNotes";
+
 import { useDeleteInvoice, useDownloadPdf, useIssueInvoice } from "../mutations";
 import { InvoiceActions } from "./InvoiceActionsBar";
 import { TotalsSummary } from "./TotalsSummary";
@@ -80,6 +83,7 @@ export function InvoiceDetail({
           Voided. Reason: {invoice.void_reason}
         </p>
       ) : null}
+      <BalancePanel orgId={orgId} invoice={invoice} canRecord={can(role, "payment:write")} />
       <dl className="mb-6 grid max-w-3xl gap-x-8 gap-y-3 text-sm sm:grid-cols-4">
         <Item label="Client">
           <Link to="/orgs/$orgId/clients/$clientId" params={{ orgId, clientId: invoice.client_id }} className="text-primary underline-offset-4 hover:underline">
@@ -128,6 +132,9 @@ export function InvoiceDetail({
           }}
         />
       </div>
+      {invoice.status === "issued" ? (
+        <CreditNotes orgId={orgId} invoiceId={invoice.id} canIssue={can(role, "invoice:issue")} outstandingPaise={invoice.outstanding_paise ?? null} />
+      ) : null}
       {invoice.notes ? <p className="mt-6 whitespace-pre-line text-sm"><span className="text-muted-foreground">Notes: </span>{invoice.notes}</p> : null}
     </>
   );

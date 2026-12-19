@@ -37,3 +37,16 @@ export const invoiceQuery = (orgId: string, invoiceId: string) =>
       return data;
     },
   });
+
+// Under the invoice's detail key, so refreshing the invoice refreshes its credit notes too.
+export const creditNotesQuery = (orgId: string, invoiceId: string) =>
+  queryOptions({
+    queryKey: [...invoiceKeys.detail(orgId, invoiceId), "credit-notes"] as const,
+    queryFn: async () => {
+      const { data } = await api.GET("/api/v1/orgs/{org_id}/invoices/{invoice_id}/credit-notes", {
+        params: { path: { org_id: orgId, invoice_id: invoiceId } },
+      });
+      if (!data) throw new Error("empty credit notes response");
+      return data;
+    },
+  });

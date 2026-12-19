@@ -62,3 +62,8 @@ export function sumTotals(lines: (LineTax | null)[]): Totals {
   }
   return { ...t, total: t.subtotal + t.cgst + t.sgst + t.igst };
 }
+
+/** TDS is on the taxable value, never on GST: round half up of taxable x rate / 10000 (paise). */
+export function suggestedTds(taxablePaise: number, rateBps: number): number {
+  return Number((BigInt(taxablePaise) * BigInt(rateBps) * 2n + 10000n) / 20000n);
+}

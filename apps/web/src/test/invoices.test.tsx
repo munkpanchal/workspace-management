@@ -58,6 +58,7 @@ const server = setupServer(
     HttpResponse.json({ items: [], next_cursor: null }),
   ),
   http.get(`*/api/v1/orgs/${ORG}/invoices/${INVOICE}`, () => HttpResponse.json(current)),
+  http.get(`*/api/v1/orgs/${ORG}/invoices/${INVOICE}/credit-notes`, () => HttpResponse.json([])),
   http.post(`*/api/v1/orgs/${ORG}/invoices`, async ({ request }) => {
     posted.push({ path: "create", body: await request.json() });
     return HttpResponse.json(draft, { status: 201 });

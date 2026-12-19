@@ -17,12 +17,16 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as OrgsIndexRouteImport } from './routes/orgs/index'
 import { Route as OrgsOrgIdRouteRouteImport } from './routes/orgs/$orgId/route'
 import { Route as OrgsOrgIdIndexRouteImport } from './routes/orgs/$orgId/index'
+import { Route as OrgsOrgIdReceivablesRouteImport } from './routes/orgs/$orgId/receivables'
 import { Route as OrgsOrgIdSettingsRouteImport } from './routes/orgs/$orgId/settings'
 import { Route as OrgsOrgIdTeamRouteImport } from './routes/orgs/$orgId/team'
 import { Route as OrgsOrgIdClientsIndexRouteImport } from './routes/orgs/$orgId/clients/index'
 import { Route as OrgsOrgIdClientsNewRouteImport } from './routes/orgs/$orgId/clients/new'
 import { Route as OrgsOrgIdInvoicesIndexRouteImport } from './routes/orgs/$orgId/invoices/index'
 import { Route as OrgsOrgIdInvoicesNewRouteImport } from './routes/orgs/$orgId/invoices/new'
+import { Route as OrgsOrgIdPaymentsIndexRouteImport } from './routes/orgs/$orgId/payments/index'
+import { Route as OrgsOrgIdPaymentsPaymentIdRouteImport } from './routes/orgs/$orgId/payments/$paymentId'
+import { Route as OrgsOrgIdPaymentsNewRouteImport } from './routes/orgs/$orgId/payments/new'
 import { Route as OrgsOrgIdProjectsIndexRouteImport } from './routes/orgs/$orgId/projects/index'
 import { Route as OrgsOrgIdProjectsNewRouteImport } from './routes/orgs/$orgId/projects/new'
 import { Route as OrgsOrgIdClientsClientIdIndexRouteImport } from './routes/orgs/$orgId/clients/$clientId/index'
@@ -72,6 +76,11 @@ const OrgsOrgIdIndexRoute = OrgsOrgIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
+const OrgsOrgIdReceivablesRoute = OrgsOrgIdReceivablesRouteImport.update({
+  id: '/receivables',
+  path: '/receivables',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
 const OrgsOrgIdSettingsRoute = OrgsOrgIdSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -100,6 +109,22 @@ const OrgsOrgIdInvoicesIndexRoute = OrgsOrgIdInvoicesIndexRouteImport.update({
 const OrgsOrgIdInvoicesNewRoute = OrgsOrgIdInvoicesNewRouteImport.update({
   id: '/invoices/new',
   path: '/invoices/new',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdPaymentsIndexRoute = OrgsOrgIdPaymentsIndexRouteImport.update({
+  id: '/payments/',
+  path: '/payments/',
+  getParentRoute: () => OrgsOrgIdRouteRoute,
+} as any)
+const OrgsOrgIdPaymentsPaymentIdRoute =
+  OrgsOrgIdPaymentsPaymentIdRouteImport.update({
+    id: '/payments/$paymentId',
+    path: '/payments/$paymentId',
+    getParentRoute: () => OrgsOrgIdRouteRoute,
+  } as any)
+const OrgsOrgIdPaymentsNewRoute = OrgsOrgIdPaymentsNewRouteImport.update({
+  id: '/payments/new',
+  path: '/payments/new',
   getParentRoute: () => OrgsOrgIdRouteRoute,
 } as any)
 const OrgsOrgIdProjectsIndexRoute = OrgsOrgIdProjectsIndexRouteImport.update({
@@ -157,14 +182,18 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
   '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
+  '/orgs/$orgId/payments/$paymentId': typeof OrgsOrgIdPaymentsPaymentIdRoute
+  '/orgs/$orgId/payments/new': typeof OrgsOrgIdPaymentsNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
   '/orgs/$orgId/invoices/': typeof OrgsOrgIdInvoicesIndexRoute
+  '/orgs/$orgId/payments/': typeof OrgsOrgIdPaymentsIndexRoute
   '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
   '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
@@ -179,14 +208,18 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/orgs': typeof OrgsIndexRoute
+  '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
   '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
+  '/orgs/$orgId/payments/$paymentId': typeof OrgsOrgIdPaymentsPaymentIdRoute
+  '/orgs/$orgId/payments/new': typeof OrgsOrgIdPaymentsNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients': typeof OrgsOrgIdClientsIndexRoute
   '/orgs/$orgId/invoices': typeof OrgsOrgIdInvoicesIndexRoute
+  '/orgs/$orgId/payments': typeof OrgsOrgIdPaymentsIndexRoute
   '/orgs/$orgId/projects': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
   '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
@@ -204,14 +237,18 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/orgs/': typeof OrgsIndexRoute
+  '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
   '/orgs/$orgId/settings': typeof OrgsOrgIdSettingsRoute
   '/orgs/$orgId/team': typeof OrgsOrgIdTeamRoute
   '/orgs/$orgId/': typeof OrgsOrgIdIndexRoute
   '/orgs/$orgId/clients/new': typeof OrgsOrgIdClientsNewRoute
   '/orgs/$orgId/invoices/new': typeof OrgsOrgIdInvoicesNewRoute
+  '/orgs/$orgId/payments/$paymentId': typeof OrgsOrgIdPaymentsPaymentIdRoute
+  '/orgs/$orgId/payments/new': typeof OrgsOrgIdPaymentsNewRoute
   '/orgs/$orgId/projects/new': typeof OrgsOrgIdProjectsNewRoute
   '/orgs/$orgId/clients/': typeof OrgsOrgIdClientsIndexRoute
   '/orgs/$orgId/invoices/': typeof OrgsOrgIdInvoicesIndexRoute
+  '/orgs/$orgId/payments/': typeof OrgsOrgIdPaymentsIndexRoute
   '/orgs/$orgId/projects/': typeof OrgsOrgIdProjectsIndexRoute
   '/orgs/$orgId/clients/$clientId/edit': typeof OrgsOrgIdClientsClientIdEditRoute
   '/orgs/$orgId/invoices/$invoiceId/edit': typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
@@ -230,14 +267,18 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/receivables'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
     | '/orgs/$orgId/clients/new'
     | '/orgs/$orgId/invoices/new'
+    | '/orgs/$orgId/payments/$paymentId'
+    | '/orgs/$orgId/payments/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients/'
     | '/orgs/$orgId/invoices/'
+    | '/orgs/$orgId/payments/'
     | '/orgs/$orgId/projects/'
     | '/orgs/$orgId/clients/$clientId/edit'
     | '/orgs/$orgId/invoices/$invoiceId/edit'
@@ -252,14 +293,18 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/orgs'
+    | '/orgs/$orgId/receivables'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId'
     | '/orgs/$orgId/clients/new'
     | '/orgs/$orgId/invoices/new'
+    | '/orgs/$orgId/payments/$paymentId'
+    | '/orgs/$orgId/payments/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients'
     | '/orgs/$orgId/invoices'
+    | '/orgs/$orgId/payments'
     | '/orgs/$orgId/projects'
     | '/orgs/$orgId/clients/$clientId/edit'
     | '/orgs/$orgId/invoices/$invoiceId/edit'
@@ -276,14 +321,18 @@ export interface FileRouteTypes {
     | '/signup'
     | '/orgs/$orgId'
     | '/orgs/'
+    | '/orgs/$orgId/receivables'
     | '/orgs/$orgId/settings'
     | '/orgs/$orgId/team'
     | '/orgs/$orgId/'
     | '/orgs/$orgId/clients/new'
     | '/orgs/$orgId/invoices/new'
+    | '/orgs/$orgId/payments/$paymentId'
+    | '/orgs/$orgId/payments/new'
     | '/orgs/$orgId/projects/new'
     | '/orgs/$orgId/clients/'
     | '/orgs/$orgId/invoices/'
+    | '/orgs/$orgId/payments/'
     | '/orgs/$orgId/projects/'
     | '/orgs/$orgId/clients/$clientId/edit'
     | '/orgs/$orgId/invoices/$invoiceId/edit'
@@ -359,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIdIndexRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
+    '/orgs/$orgId/receivables': {
+      id: '/orgs/$orgId/receivables'
+      path: '/receivables'
+      fullPath: '/orgs/$orgId/receivables'
+      preLoaderRoute: typeof OrgsOrgIdReceivablesRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
     '/orgs/$orgId/settings': {
       id: '/orgs/$orgId/settings'
       path: '/settings'
@@ -399,6 +455,27 @@ declare module '@tanstack/react-router' {
       path: '/invoices/new'
       fullPath: '/orgs/$orgId/invoices/new'
       preLoaderRoute: typeof OrgsOrgIdInvoicesNewRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/payments/': {
+      id: '/orgs/$orgId/payments/'
+      path: '/payments'
+      fullPath: '/orgs/$orgId/payments/'
+      preLoaderRoute: typeof OrgsOrgIdPaymentsIndexRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/payments/$paymentId': {
+      id: '/orgs/$orgId/payments/$paymentId'
+      path: '/payments/$paymentId'
+      fullPath: '/orgs/$orgId/payments/$paymentId'
+      preLoaderRoute: typeof OrgsOrgIdPaymentsPaymentIdRouteImport
+      parentRoute: typeof OrgsOrgIdRouteRoute
+    }
+    '/orgs/$orgId/payments/new': {
+      id: '/orgs/$orgId/payments/new'
+      path: '/payments/new'
+      fullPath: '/orgs/$orgId/payments/new'
+      preLoaderRoute: typeof OrgsOrgIdPaymentsNewRouteImport
       parentRoute: typeof OrgsOrgIdRouteRoute
     }
     '/orgs/$orgId/projects/': {
@@ -461,14 +538,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface OrgsOrgIdRouteRouteChildren {
+  OrgsOrgIdReceivablesRoute: typeof OrgsOrgIdReceivablesRoute
   OrgsOrgIdSettingsRoute: typeof OrgsOrgIdSettingsRoute
   OrgsOrgIdTeamRoute: typeof OrgsOrgIdTeamRoute
   OrgsOrgIdIndexRoute: typeof OrgsOrgIdIndexRoute
   OrgsOrgIdClientsNewRoute: typeof OrgsOrgIdClientsNewRoute
   OrgsOrgIdInvoicesNewRoute: typeof OrgsOrgIdInvoicesNewRoute
+  OrgsOrgIdPaymentsPaymentIdRoute: typeof OrgsOrgIdPaymentsPaymentIdRoute
+  OrgsOrgIdPaymentsNewRoute: typeof OrgsOrgIdPaymentsNewRoute
   OrgsOrgIdProjectsNewRoute: typeof OrgsOrgIdProjectsNewRoute
   OrgsOrgIdClientsIndexRoute: typeof OrgsOrgIdClientsIndexRoute
   OrgsOrgIdInvoicesIndexRoute: typeof OrgsOrgIdInvoicesIndexRoute
+  OrgsOrgIdPaymentsIndexRoute: typeof OrgsOrgIdPaymentsIndexRoute
   OrgsOrgIdProjectsIndexRoute: typeof OrgsOrgIdProjectsIndexRoute
   OrgsOrgIdClientsClientIdEditRoute: typeof OrgsOrgIdClientsClientIdEditRoute
   OrgsOrgIdInvoicesInvoiceIdEditRoute: typeof OrgsOrgIdInvoicesInvoiceIdEditRoute
@@ -479,14 +560,18 @@ interface OrgsOrgIdRouteRouteChildren {
 }
 
 const OrgsOrgIdRouteRouteChildren: OrgsOrgIdRouteRouteChildren = {
+  OrgsOrgIdReceivablesRoute: OrgsOrgIdReceivablesRoute,
   OrgsOrgIdSettingsRoute: OrgsOrgIdSettingsRoute,
   OrgsOrgIdTeamRoute: OrgsOrgIdTeamRoute,
   OrgsOrgIdIndexRoute: OrgsOrgIdIndexRoute,
   OrgsOrgIdClientsNewRoute: OrgsOrgIdClientsNewRoute,
   OrgsOrgIdInvoicesNewRoute: OrgsOrgIdInvoicesNewRoute,
+  OrgsOrgIdPaymentsPaymentIdRoute: OrgsOrgIdPaymentsPaymentIdRoute,
+  OrgsOrgIdPaymentsNewRoute: OrgsOrgIdPaymentsNewRoute,
   OrgsOrgIdProjectsNewRoute: OrgsOrgIdProjectsNewRoute,
   OrgsOrgIdClientsIndexRoute: OrgsOrgIdClientsIndexRoute,
   OrgsOrgIdInvoicesIndexRoute: OrgsOrgIdInvoicesIndexRoute,
+  OrgsOrgIdPaymentsIndexRoute: OrgsOrgIdPaymentsIndexRoute,
   OrgsOrgIdProjectsIndexRoute: OrgsOrgIdProjectsIndexRoute,
   OrgsOrgIdClientsClientIdEditRoute: OrgsOrgIdClientsClientIdEditRoute,
   OrgsOrgIdInvoicesInvoiceIdEditRoute: OrgsOrgIdInvoicesInvoiceIdEditRoute,

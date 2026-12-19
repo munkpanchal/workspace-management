@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Money } from "@/components/Money";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ClientBalances } from "@/features/payments/components/ClientBalances";
 import { projectsQuery } from "@/features/projects/queries";
 import { LABELS } from "@/features/projects/schemas";
 import { formatBps } from "@/lib/money";
@@ -84,6 +85,7 @@ export function ClientHub({
           <TabsTrigger value="projects">Projects</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="pt-4">
+          {can(role, "payment:read") ? <ClientBalances orgId={orgId} clientId={client.id} /> : null}
           <dl className="grid max-w-2xl gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
             <Item label="Status"><StatusBadge status={client.status} /></Item>
             <Item label="Billing email">{client.email}</Item>

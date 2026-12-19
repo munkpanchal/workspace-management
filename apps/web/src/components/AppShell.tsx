@@ -2,7 +2,7 @@ import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
 
 import { logout } from "@/features/auth/mutations";
-import { canManageMembers, ROLE_LABELS, type Role } from "@/lib/permissions";
+import { can, canManageMembers, ROLE_LABELS, type Role } from "@/lib/permissions";
 
 interface Props {
   orgId: string;
@@ -31,6 +31,16 @@ export function AppShell({ orgId, orgName, role, userName }: Props) {
             <Link to="/orgs/$orgId/invoices" params={{ orgId }} className={link}>
               Invoices
             </Link>
+            {can(role, "payment:read") ? (
+              <Link to="/orgs/$orgId/payments" params={{ orgId }} className={link}>
+                Payments
+              </Link>
+            ) : null}
+            {can(role, "report:read") ? (
+              <Link to="/orgs/$orgId/receivables" params={{ orgId }} className={link}>
+                Receivables
+              </Link>
+            ) : null}
             <Link to="/orgs/$orgId/settings" params={{ orgId }} className={link}>
               Settings
             </Link>

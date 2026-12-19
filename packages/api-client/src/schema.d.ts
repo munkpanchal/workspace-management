@@ -213,6 +213,23 @@ export interface paths {
         patch: operations["updateContact"];
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/clients/{client_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Summary */
+        get: operations["getClientSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/clients/{client_id}/unarchive": {
         parameters: {
             query?: never;
@@ -282,6 +299,24 @@ export interface paths {
         head?: never;
         /** Update Invoice */
         patch: operations["updateInvoice"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/invoices/{invoice_id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Credit Notes */
+        get: operations["listCreditNotes"];
+        put?: never;
+        /** Create Credit Note */
+        post: operations["createCreditNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/orgs/{org_id}/invoices/{invoice_id}/issue": {
@@ -386,6 +421,76 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["listPayments"];
+        put?: never;
+        /** Create Payment */
+        post: operations["createPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["getPayment"];
+        put?: never;
+        post?: never;
+        /** Delete Payment */
+        delete: operations["deletePayment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/payments/{payment_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Allocation */
+        post: operations["createAllocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/payments/{payment_id}/allocations/{allocation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Allocation */
+        delete: operations["deleteAllocation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/projects": {
         parameters: {
             query?: never;
@@ -459,6 +564,23 @@ export interface paths {
         patch: operations["updateProjectCost"];
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/reports/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aging */
+        get: operations["getAgingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/settings": {
         parameters: {
             query?: never;
@@ -506,6 +628,155 @@ export interface components {
             password: string;
             /** Token */
             token: string;
+        };
+        /** AgingBuckets */
+        AgingBuckets: {
+            /**
+             * Current
+             * @default 0
+             */
+            current: number;
+            /**
+             * D1 30
+             * @default 0
+             */
+            d1_30: number;
+            /**
+             * D31 60
+             * @default 0
+             */
+            d31_60: number;
+            /**
+             * D61 90
+             * @default 0
+             */
+            d61_90: number;
+            /**
+             * D90 Plus
+             * @default 0
+             */
+            d90_plus: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** AgingClient */
+        AgingClient: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /**
+             * Current
+             * @default 0
+             */
+            current: number;
+            /**
+             * D1 30
+             * @default 0
+             */
+            d1_30: number;
+            /**
+             * D31 60
+             * @default 0
+             */
+            d31_60: number;
+            /**
+             * D61 90
+             * @default 0
+             */
+            d61_90: number;
+            /**
+             * D90 Plus
+             * @default 0
+             */
+            d90_plus: number;
+            /** Invoices */
+            invoices: components["schemas"]["AgingInvoice"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** AgingInvoice */
+        AgingInvoice: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "current" | "d1_30" | "d31_60" | "d61_90" | "d90_plus";
+            /** Days Overdue */
+            days_overdue: number;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Number */
+            number: string;
+            /** Outstanding Paise */
+            outstanding_paise: number;
+        };
+        /** AgingReport */
+        AgingReport: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Clients */
+            clients: components["schemas"]["AgingClient"][];
+            totals: components["schemas"]["AgingBuckets"];
+        };
+        /** AllocationIn */
+        AllocationIn: {
+            /** Cash Paise */
+            cash_paise: number;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /**
+             * Tds Paise
+             * @default 0
+             */
+            tds_paise: number;
+        };
+        /** AllocationOut */
+        AllocationOut: {
+            /** Cash Paise */
+            cash_paise: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Invoice Number */
+            invoice_number: string | null;
+            /** Tds Paise */
+            tds_paise: number;
         };
         /** AuthResponse */
         AuthResponse: {
@@ -611,6 +882,21 @@ export interface components {
             payment_terms_days?: number | null;
             /** State Code */
             state_code?: string | null;
+        };
+        /** ClientSummary */
+        ClientSummary: {
+            /** Billed Paise */
+            billed_paise: number;
+            /** Credited Paise */
+            credited_paise: number;
+            /** Outstanding Paise */
+            outstanding_paise: number;
+            /** Paid Cash Paise */
+            paid_cash_paise: number;
+            /** Tds Settled Paise */
+            tds_settled_paise: number;
+            /** Unapplied Paise */
+            unapplied_paise: number;
         };
         /** ContactCreate */
         ContactCreate: {
@@ -734,6 +1020,60 @@ export interface components {
             /** Vendor Name */
             vendor_name?: string | null;
         };
+        /** CreditNoteCreate */
+        CreditNoteCreate: {
+            /** Gst Rate Bps */
+            gst_rate_bps: number;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Reason */
+            reason: string;
+            /** Taxable Paise */
+            taxable_paise: number;
+        };
+        /** CreditNoteOut */
+        CreditNoteOut: {
+            /** Cgst Paise */
+            cgst_paise: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Gst Rate Bps */
+            gst_rate_bps: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Igst Paise */
+            igst_paise: number;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Number */
+            number: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Reason */
+            reason: string;
+            /** Sgst Paise */
+            sgst_paise: number;
+            /** Taxable Paise */
+            taxable_paise: number;
+            /** Total Paise */
+            total_paise: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -837,6 +1177,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Credited Paise */
+            credited_paise?: number | null;
+            /** Days Overdue */
+            days_overdue?: number | null;
             /** Due Date */
             due_date: string | null;
             /** Fy Label */
@@ -860,6 +1204,12 @@ export interface components {
             notes: string | null;
             /** Number */
             number: string | null;
+            /** Outstanding Paise */
+            outstanding_paise?: number | null;
+            /** Paid Cash Paise */
+            paid_cash_paise?: number | null;
+            /** Payment Status */
+            payment_status?: ("unpaid" | "partial" | "paid") | null;
             /** Place Of Supply State Code */
             place_of_supply_state_code: string;
             /** Reverse Charge */
@@ -875,6 +1225,8 @@ export interface components {
             subtotal_paise: number;
             /** Tax Mode */
             tax_mode: ("intra" | "inter") | null;
+            /** Tds Settled Paise */
+            tds_settled_paise?: number | null;
             /** Total Paise */
             total_paise: number;
             /** Void Reason */
@@ -918,6 +1270,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Credited Paise */
+            credited_paise?: number | null;
+            /** Days Overdue */
+            days_overdue?: number | null;
             /** Due Date */
             due_date: string | null;
             /**
@@ -929,6 +1285,12 @@ export interface components {
             issue_date: string | null;
             /** Number */
             number: string | null;
+            /** Outstanding Paise */
+            outstanding_paise?: number | null;
+            /** Paid Cash Paise */
+            paid_cash_paise?: number | null;
+            /** Payment Status */
+            payment_status?: ("unpaid" | "partial" | "paid") | null;
             /**
              * Status
              * @enum {string}
@@ -936,6 +1298,8 @@ export interface components {
             status: "draft" | "issued" | "void";
             /** Subtotal Paise */
             subtotal_paise: number;
+            /** Tds Settled Paise */
+            tds_settled_paise?: number | null;
             /** Total Paise */
             total_paise: number;
         };
@@ -1113,6 +1477,122 @@ export interface components {
             page: number;
             /** Total */
             total: number;
+        };
+        /** PaymentCreate */
+        PaymentCreate: {
+            /**
+             * Allocations
+             * @default []
+             */
+            allocations: components["schemas"]["AllocationIn"][];
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bank_transfer" | "upi" | "cheque" | "cash" | "other";
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Allocated Paise */
+            allocated_paise: number;
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bank_transfer" | "upi" | "cheque" | "cash" | "other";
+            /** Notes */
+            notes: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string | null;
+            /** Unapplied Paise */
+            unapplied_paise: number;
+        };
+        /** PaymentPage */
+        PaymentPage: {
+            /** Items */
+            items: components["schemas"]["PaymentSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** PaymentSummary */
+        PaymentSummary: {
+            /** Allocated Paise */
+            allocated_paise: number;
+            /** Amount Paise */
+            amount_paise: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "bank_transfer" | "upi" | "cheque" | "cash" | "other";
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string | null;
+            /** Unapplied Paise */
+            unapplied_paise: number;
         };
         /** PdfLink */
         PdfLink: {
@@ -1898,6 +2378,38 @@ export interface operations {
             };
         };
     };
+    getClientSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSummary"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     unarchiveClient: {
         parameters: {
             query?: never;
@@ -1973,6 +2485,7 @@ export interface operations {
                 issued_from?: string | null;
                 issued_to?: string | null;
                 q?: string | null;
+                payment_status?: ("unpaid" | "partial" | "paid") | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -2007,7 +2520,10 @@ export interface operations {
     createInvoice: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Retry-safe key */
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 org_id: string;
             };
@@ -2124,6 +2640,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listCreditNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteOut"][];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteOut"];
                 };
             };
             /** @description Default Response */
@@ -2335,6 +2919,210 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MemberOut"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                client_id?: string | null;
+                received_from?: string | null;
+                received_to?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe key */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deletePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createAllocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteAllocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+                allocation_id: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {
@@ -2645,6 +3433,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getAgingReport: {
+        parameters: {
+            query?: {
+                client_id?: string | null;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgingReport"];
                 };
             };
             /** @description Default Response */

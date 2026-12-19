@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { lineTax, parseQuantityMilli, sumTotals } from "./gst";
+import { suggestedTds, lineTax, parseQuantityMilli, sumTotals } from "./gst";
 
 // The same fixtures the API's test_gst.py checks, so the preview cannot drift from the server.
 describe("lineTax", () => {
@@ -42,4 +42,18 @@ test("totals are plain sums of the line values with no round-off", () => {
   const b = lineTax({ quantity: "2.5", unitPricePaise: 10001, rateBps: 500 }, true);
   const t = sumTotals([a, b, null]);
   expect(t).toEqual({ subtotal: 25104, cgst: 9 + 625, sgst: 9 + 625, igst: 0, total: 25104 + 2 * 634 });
+});
+
+describe("suggestedTds", () => {
+  test.each([
+    [100000, 1000, 10000],
+    [25003, 1000, 2500],
+    [25005, 1000, 2501],
+    [101, 200, 2],
+    [50, 100, 1],
+    [0, 1000, 0],
+    [100000, 0, 0],
+  ])("%i paise at %i bps is %i", (taxable, rate, expected) => {
+    expect(suggestedTds(taxable, rate)).toBe(expected);
+  });
 });
