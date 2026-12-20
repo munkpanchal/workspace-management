@@ -20,6 +20,11 @@ export const settingsFormSchema = z.object({
   default_sac: z.string().trim().refine((v) => v === "" || /^\d{4,8}$/.test(v), "4 to 8 digits"),
   bank_details: z.string().trim().max(2000),
   invoice_footer: z.string().trim().max(1000),
+  brand_color: z.string().trim().refine((v) => v === "" || /^#[0-9a-fA-F]{6}$/.test(v), "Use a hex colour such as #F6D246"),
+  website: z.string().trim().max(120).refine((v) => v === "" || /^[A-Za-z0-9./:_~%-]+$/.test(v), "Letters, digits and . / : - _ only"),
+  contact_phone: z.string().trim().refine((v) => v === "" || /^[0-9+() -]{5,30}$/.test(v), "Digits, spaces, + ( ) - only"),
+  contact_email: z.string().trim().max(200).refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid email"),
+  signatory_name: z.string().trim().max(120),
 });
 export type SettingsFormValues = z.infer<typeof settingsFormSchema>;
 
@@ -39,6 +44,11 @@ export function toSettingsBody(v: SettingsFormValues): SettingsBody {
     default_sac: orNull(v.default_sac),
     bank_details: orNull(v.bank_details),
     invoice_footer: orNull(v.invoice_footer),
+    brand_color: orNull(v.brand_color),
+    website: orNull(v.website),
+    contact_phone: orNull(v.contact_phone),
+    contact_email: orNull(v.contact_email),
+    signatory_name: orNull(v.signatory_name),
   };
 }
 
@@ -56,5 +66,10 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     default_sac: s.default_sac ?? "",
     bank_details: s.bank_details ?? "",
     invoice_footer: s.invoice_footer ?? "",
+    brand_color: s.brand_color ?? "",
+    website: s.website ?? "",
+    contact_phone: s.contact_phone ?? "",
+    contact_email: s.contact_email ?? "",
+    signatory_name: s.signatory_name ?? "",
   };
 }

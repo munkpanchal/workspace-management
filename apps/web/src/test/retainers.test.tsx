@@ -45,7 +45,7 @@ const server = setupServer(
     }),
   ),
   http.get(`*/api/v1/orgs/${ORG}/settings`, () =>
-    HttpResponse.json({ name: "Studio", legal_name: null, gstin: null, pan: null, state_code: "27", address: null, invoice_prefix: "DSG", default_payment_terms_days: 30, default_gst_rate_bps: 1800, default_sac: "998314", bank_details: null, invoice_footer: null }),
+    HttpResponse.json({ name: "Studio", legal_name: null, gstin: null, pan: null, state_code: "27", address: null, invoice_prefix: "DSG", default_payment_terms_days: 30, default_gst_rate_bps: 1800, default_sac: "998314", bank_details: null, invoice_footer: null, brand_color: null, website: null, contact_phone: null, contact_email: null, signatory_name: null, logo_url: null }),
   ),
   http.get(`*/api/v1/orgs/${ORG}/clients`, () => HttpResponse.json({ items: [client], total: 1, page: 1, limit: 100 })),
   http.get(`*/api/v1/orgs/${ORG}/projects`, () => HttpResponse.json({ items: [], total: 0, page: 1, limit: 100 })),

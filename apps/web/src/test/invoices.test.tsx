@@ -25,7 +25,7 @@ const client = {
 const settings = {
   name: "Studio", legal_name: null, gstin: null, pan: null, state_code: "27", address: null,
   invoice_prefix: "DSG", default_payment_terms_days: 30, default_gst_rate_bps: 1800,
-  default_sac: "998314", bank_details: null, invoice_footer: null,
+  default_sac: "998314", bank_details: null, invoice_footer: null, brand_color: null, website: null, contact_phone: null, contact_email: null, signatory_name: null, logo_url: null,
 };
 const line = {
   id: "l1", line_no: 1, project_id: null, period_start: null, description: "Design work",

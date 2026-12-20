@@ -15,10 +15,11 @@ export const Route = createFileRoute("/orgs/$orgId/settings")({
     const { data } = useSuspenseQuery(settingsQuery(orgId));
     return (
       <>
-        <PageHeader title="Settings" description="Organization profile and invoice defaults." />
+        <PageHeader title="Settings" description="Organization profile, invoice defaults and branding." />
         <SettingsForm
           orgId={orgId}
           defaultValues={settingsToForm(data)}
+          logoUrl={data.logo_url}
           canEdit={can(membership.role, "org:manage")}
         />
       </>
