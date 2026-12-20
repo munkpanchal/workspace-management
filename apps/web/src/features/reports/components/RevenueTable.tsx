@@ -7,7 +7,7 @@ import { Money } from "@/components/Money";
 
 import { revenueQuery } from "../queries";
 
-const monthLabel = (iso: string) => {
+export const monthLabel = (iso: string) => {
   const [y = "", m = "1"] = iso.split("-");
   return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1] ?? m} ${y.slice(2)}`;
 };

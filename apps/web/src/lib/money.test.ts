@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { bpsToInput, formatBps, formatPaise, paiseToInput, parsePercentToBps, parseRupeesToPaise } from "./money";
+import { bpsToInput, formatBps, formatPaise, formatPaiseCompact, paiseToInput, parsePercentToBps, parseRupeesToPaise } from "./money";
 
 describe("parseRupeesToPaise", () => {
   test.each([
@@ -73,4 +73,15 @@ describe("percent and basis points", () => {
     expect(bpsToInput(750)).toBe("7.50");
     expect(formatBps(1000)).toBe("10%");
   });
+});
+
+test.each([
+  [0, "₹0"],
+  [50000, "₹500"],
+  [2500000, "₹25K"],
+  [25000000, "₹2.5L"],
+  [1250000000, "₹1.25Cr"],
+  [-5000000, "-₹50K"],
+])("formatPaiseCompact(%i) is %s", (paise, expected) => {
+  expect(formatPaiseCompact(paise)).toBe(expected);
 });

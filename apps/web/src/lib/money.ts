@@ -27,6 +27,15 @@ export function formatPaise(paise: number): string {
   return inr.format(paise / 100);
 }
 
+const compact = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+/** 25000000 -> "₹2.5L". For chart axes only. Intl's own en-IN compact form writes thousands as "T". */
+export function formatPaiseCompact(paise: number): string {
+  const rupees = Math.abs(paise) / 100;
+  const [divisor, unit] = rupees >= 1e7 ? [1e7, "Cr"] : rupees >= 1e5 ? [1e5, "L"] : rupees >= 1e3 ? [1e3, "K"] : [1, ""];
+  return `${paise < 0 ? "-" : ""}₹${compact.format(rupees / divisor)}${unit}`;
+}
+
 /** "10" -> 1000 basis points, "7.5" -> 750. Null when invalid or above 100%. */
 export function parsePercentToBps(input: string): number | null {
   const cleaned = input.trim();
