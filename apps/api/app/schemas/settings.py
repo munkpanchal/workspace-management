@@ -18,6 +18,13 @@ class SettingsOut(BaseModel):
     default_sac: str | None
     bank_details: str | None
     invoice_footer: str | None
+    brand_color: str | None
+    website: str | None
+    contact_phone: str | None
+    contact_email: str | None
+    signatory_name: str | None
+    # Short-lived signed URL for previewing the logo in settings. Not stored anywhere.
+    logo_url: str | None
 
 
 class SettingsUpdate(StrictModel):
@@ -35,3 +42,10 @@ class SettingsUpdate(StrictModel):
     default_sac: OptStr = Field(default=None, pattern=r"^[0-9]{4,8}$")
     bank_details: OptStr = Field(default=None, max_length=2000)
     invoice_footer: OptStr = Field(default=None, max_length=1000)
+    brand_color: OptStr = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    website: OptStr = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9./:_~%-]+$")
+    contact_phone: OptStr = Field(default=None, max_length=30, pattern=r"^[0-9+() -]{5,30}$")
+    contact_email: OptStr = Field(
+        default=None, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
+    signatory_name: OptStr = Field(default=None, max_length=120)

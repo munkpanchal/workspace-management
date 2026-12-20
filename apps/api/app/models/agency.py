@@ -23,6 +23,12 @@ class OrgSettings(Base):
     default_sac: Mapped[str | None] = mapped_column(Text)
     bank_details: Mapped[str | None] = mapped_column(Text)
     invoice_footer: Mapped[str | None] = mapped_column(Text)
+    brand_color: Mapped[str | None] = mapped_column(Text)
+    logo_key: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    contact_phone: Mapped[str | None] = mapped_column(Text)
+    contact_email: Mapped[str | None] = mapped_column(Text)
+    signatory_name: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(server_default=_NOW, onupdate=_NOW)
 
 

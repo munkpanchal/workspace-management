@@ -6,76 +6,146 @@
 <meta name="dcterms.created" content="{{ issued_at_iso }}">
 <meta name="dcterms.modified" content="{{ issued_at_iso }}">
 <style>
-  @page { size: A4; margin: 16mm 14mm; }
-  body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 9pt; color: #111; }
-  h1 { font-size: 15pt; margin: 0 0 4mm; }
-  .row { display: flex; justify-content: space-between; gap: 10mm; }
-  .box { flex: 1; }
-  .muted { color: #555; }
-  table { width: 100%; border-collapse: collapse; margin-top: 6mm; }
-  th, td { padding: 2mm; border-bottom: 0.3mm solid #bbb; vertical-align: top; }
-  th { text-align: left; background: #f1f1f1; }
-  .r { text-align: right; font-variant-numeric: tabular-nums; }
-  .totals { width: 70mm; margin-left: auto; }
-  .totals td { border: 0; padding: 1mm 2mm; }
-  .totals .grand td { border-top: 0.4mm solid #111; font-weight: bold; }
+  /* Full-bleed header and footer: the page has no margin, the content block carries its own. */
+  @page { size: A4; margin: 0 0 22mm 0; background: #faf8f3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 8.8pt;
+         color: {{ "#1a1a1a" }}; line-height: 1.45; }
+  .band { background: {{ brand.fill }}; color: {{ brand.on_fill }}; padding: 11mm 16mm;
+          height: 34mm; }
+  .band table { width: 100%; border-collapse: collapse; margin: 0; }
+  .band td { border: 0; padding: 0; vertical-align: middle; }
+  .logo { max-height: 18mm; max-width: 70mm; }
+  .wordmark { font-size: 19pt; font-weight: bold; letter-spacing: 0.3pt; }
+  .site { text-align: right; font-size: 9pt; }
+  .page { padding: 0 16mm; }
+  .head { width: 100%; border-collapse: collapse; margin-top: 9mm; }
+  .head td { vertical-align: top; padding: 0 4mm 0 0; border: 0; }
+  h1 { font-size: 20pt; margin: 0 0 2.5mm; line-height: 1.1; }
+  .label { font-size: 7.2pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5pt;
+           color: #6b6b6b; }
+  .meta td { padding: 0.6mm 3mm 0.6mm 0; vertical-align: baseline; }
+  .party-name { font-weight: bold; font-size: 10pt; }
   .pre { white-space: pre-line; }
-  .foot { margin-top: 8mm; }
+  .muted { color: #666; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 8mm; }
+  table.items th { background: #1f1f1f; color: #fff; text-align: left; font-size: 7.6pt;
+                   letter-spacing: 0.6pt; text-transform: uppercase; padding: 3mm 2.5mm; }
+  table.items td { padding: 2.6mm 2.5mm; border-bottom: 0.25mm solid #d9d5ca;
+                   vertical-align: top; }
+  table.items tr { page-break-inside: avoid; }
+  .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .sac { color: #777; font-size: 7.4pt; }
+  table.totals { width: 78mm; margin: 4mm 0 0 auto; border-collapse: collapse; }
+  table.totals td { padding: 1.4mm 2.5mm; border: 0; }
+  table.totals tr.grand td { background: {{ brand.fill }}; color: {{ brand.on_fill }};
+                             font-weight: bold; font-size: 10.5pt; padding: 3mm 2.5mm; }
+  .block { margin-top: 8mm; page-break-inside: avoid; }
+  .rule { border: 0; border-top: 0.3mm solid #1a1a1a; margin: 9mm 0 6mm; }
+  .bank { white-space: pre-line; margin-top: 1.5mm; }
+  .sign { margin-top: 12mm; page-break-inside: avoid; }
+  .sign .line { border-top: 0.25mm solid #888; width: 55mm; padding-top: 1.5mm; margin-top: 9mm; }
+  /* Repeats on every page, inside the bottom page margin. */
+  .foot { position: fixed; left: 0; right: 0; bottom: -22mm; height: 22mm; padding: 0 16mm; }
+  .foot .contact { border-top: 0.25mm solid #999; padding-top: 4mm; font-size: 9pt; }
+  .foot .contact span { margin-right: 9mm; }
+  .corner { position: fixed; right: 0; bottom: -22mm; width: 20mm; height: 22mm;
+            background: {{ brand.fill }}; border-top-left-radius: 14mm; }
 </style>
 </head>
 <body>
-  <h1>{{ "Tax invoice" }}</h1>
-  <div class="row">
-    <div class="box">
-      <strong>{{ org.legal_name or org.name }}</strong><br>
-      <span class="pre">{{ org.address or "" }}</span>
-      {% if org.gstin %}<br>GSTIN: {{ org.gstin }}{% endif %}
-      {% if org.pan %}<br>PAN: {{ org.pan }}{% endif %}
-    </div>
-    <div class="box r">
-      <strong>Invoice no:</strong> {{ number }}<br>
-      <strong>Date:</strong> {{ issue_date }}<br>
-      <strong>Due date:</strong> {{ due_date }}<br>
-      <strong>Place of supply:</strong> {{ place_of_supply }}<br>
-      {% if reverse_charge %}<strong>Reverse charge applies</strong>{% endif %}
-    </div>
+  <div class="band">
+    <table><tr>
+      <td>
+        {% if logo_data_uri %}<img class="logo" src="{{ logo_data_uri }}" alt="">
+        {% else %}<span class="wordmark">{{ org.name }}</span>{% endif %}
+      </td>
+      <td class="site">{{ org.website or "" }}</td>
+    </tr></table>
   </div>
-  <div style="margin-top: 6mm">
-    <span class="muted">Billed to</span><br>
-    <strong>{{ client.legal_name or client.name }}</strong><br>
-    <span class="pre">{{ client.billing_address or "" }}</span>
-    {% if client.gstin %}<br>GSTIN: {{ client.gstin }}{% endif %}
-    {% if client.pan %}<br>PAN: {{ client.pan }}{% endif %}
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th>#</th><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th>
-        <th class="r">Taxable</th><th class="r">GST</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for l in lines %}
-      <tr>
-        <td>{{ l.line_no }}</td><td>{{ l.description }}</td><td>{{ l.sac_code or "" }}</td>
-        <td class="r">{{ l.quantity }}</td><td class="r">{{ l.unit_price }}</td>
-        <td class="r">{{ l.taxable }}</td><td class="r">{{ l.rate }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <table class="totals">
-    <tr><td>Subtotal</td><td class="r">{{ totals.subtotal }}</td></tr>
-    {% if tax_mode == "intra" %}
-    <tr><td>CGST</td><td class="r">{{ totals.cgst }}</td></tr>
-    <tr><td>SGST</td><td class="r">{{ totals.sgst }}</td></tr>
-    {% else %}
-    <tr><td>IGST</td><td class="r">{{ totals.igst }}</td></tr>
+
+  <div class="page">
+    <table class="head"><tr>
+      <td style="width: 38%">
+        <h1>Tax invoice</h1>
+        <table class="meta">
+          <tr><td class="label">No.</td><td>{{ number }}</td></tr>
+          <tr><td class="label">Date</td><td>{{ issue_date }}</td></tr>
+          <tr><td class="label">Due date</td><td>{{ due_date }}</td></tr>
+          <tr><td class="label">Supply</td><td>{{ place_of_supply }}</td></tr>
+        </table>
+        {% if reverse_charge %}<p style="margin: 2mm 0 0"><strong>Reverse charge applies</strong></p>{% endif %}
+      </td>
+      <td style="width: 31%">
+        <div class="label">From</div>
+        <div class="party-name">{{ org.legal_name or org.name }}</div>
+        <div class="pre">{{ org.address or "" }}</div>
+        {% if org.gstin %}<div>GSTIN: {{ org.gstin }}</div>{% endif %}
+        {% if org.pan %}<div>PAN: {{ org.pan }}</div>{% endif %}
+      </td>
+      <td style="width: 31%">
+        <div class="label">Billed to</div>
+        <div class="party-name">{{ client.legal_name or client.name }}</div>
+        <div class="pre">{{ client.billing_address or "" }}</div>
+        {% if client.gstin %}<div>GSTIN: {{ client.gstin }}</div>{% endif %}
+        {% if client.pan %}<div>PAN: {{ client.pan }}</div>{% endif %}
+      </td>
+    </tr></table>
+
+    <table class="items">
+      <thead>
+        <tr>
+          <th style="width: 9mm">No</th><th>Description</th>
+          <th class="r" style="width: 22mm">Rate</th><th class="r" style="width: 14mm">Qty</th>
+          <th class="r" style="width: 26mm">Taxable</th><th class="r" style="width: 14mm">GST</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for l in lines %}
+        <tr>
+          <td>{{ "%02d"|format(l.line_no) }}</td>
+          <td>{{ l.description }}{% if l.sac_code %}<div class="sac">SAC {{ l.sac_code }}</div>{% endif %}</td>
+          <td class="r">{{ l.unit_price }}</td><td class="r">{{ l.quantity }}</td>
+          <td class="r">{{ l.taxable }}</td><td class="r">{{ l.rate }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tr><td class="label">Subtotal</td><td class="r">{{ totals.subtotal }}</td></tr>
+      {% if tax_mode == "intra" %}
+      <tr><td class="label">CGST</td><td class="r">{{ totals.cgst }}</td></tr>
+      <tr><td class="label">SGST</td><td class="r">{{ totals.sgst }}</td></tr>
+      {% else %}
+      <tr><td class="label">IGST</td><td class="r">{{ totals.igst }}</td></tr>
+      {% endif %}
+      <tr class="grand"><td>Total (INR)</td><td class="r">{{ totals.total }}</td></tr>
+    </table>
+
+    {% if notes %}<div class="block"><div class="label">Notes</div><div class="pre">{{ notes }}</div></div>{% endif %}
+
+    <hr class="rule">
+    {% if org.bank_details %}
+    <div class="block" style="margin-top: 0">
+      <div class="label">Payment method</div>
+      <div class="bank">{{ org.bank_details }}</div>
+    </div>
     {% endif %}
-    <tr class="grand"><td>Total</td><td class="r">{{ totals.total }}</td></tr>
-  </table>
-  {% if notes %}<p class="pre"><strong>Notes</strong><br>{{ notes }}</p>{% endif %}
-  {% if org.bank_details %}<p class="pre"><strong>Bank details</strong><br>{{ org.bank_details }}</p>{% endif %}
-  {% if org.invoice_footer %}<p class="foot muted pre">{{ org.invoice_footer }}</p>{% endif %}
+
+    <div class="sign">
+      <div class="label">Authorized signatory</div>
+      <div class="line">{{ org.signatory_name or org.legal_name or org.name }}</div>
+    </div>
+    {% if org.invoice_footer %}<p class="muted pre" style="margin-top: 7mm">{{ org.invoice_footer }}</p>{% endif %}
+  </div>
+
+  <div class="foot">
+    <div class="contact">
+      {% if org.contact_phone %}<span>&#9742; {{ org.contact_phone }}</span>{% endif %}
+      {% if org.contact_email %}<span>&#9993; {{ org.contact_email }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="corner"></div>
 </body>
 </html>

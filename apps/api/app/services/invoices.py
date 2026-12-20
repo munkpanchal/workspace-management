@@ -611,6 +611,14 @@ def _org_snapshot(org: Organization, settings: OrgSettings | None) -> dict[str, 
         "address": org.address,
         "bank_details": settings.bank_details if settings else None,
         "invoice_footer": settings.invoice_footer if settings else None,
+        # Branding is snapshotted like everything else, so re-issuing a PDF years later looks the
+        # same. The logo key is content-addressed and never deleted.
+        "brand_color": settings.brand_color if settings else None,
+        "logo_key": settings.logo_key if settings else None,
+        "website": settings.website if settings else None,
+        "contact_phone": settings.contact_phone if settings else None,
+        "contact_email": settings.contact_email if settings else None,
+        "signatory_name": settings.signatory_name if settings else None,
     }
 
 

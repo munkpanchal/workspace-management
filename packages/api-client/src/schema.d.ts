@@ -891,6 +891,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/settings/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Logo
+         * @description The image is the raw request body (PNG or JPEG), so no multipart dependency is needed.
+         */
+        put: operations["uploadLogo"];
+        post?: never;
+        /** Delete Logo */
+        delete: operations["deleteLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/readyz": {
         parameters: {
             query?: never;
@@ -2334,6 +2355,12 @@ export interface components {
             address: string | null;
             /** Bank Details */
             bank_details: string | null;
+            /** Brand Color */
+            brand_color: string | null;
+            /** Contact Email */
+            contact_email: string | null;
+            /** Contact Phone */
+            contact_phone: string | null;
             /** Default Gst Rate Bps */
             default_gst_rate_bps: number;
             /** Default Payment Terms Days */
@@ -2348,12 +2375,18 @@ export interface components {
             invoice_prefix: string | null;
             /** Legal Name */
             legal_name: string | null;
+            /** Logo Url */
+            logo_url: string | null;
             /** Name */
             name: string;
             /** Pan */
             pan: string | null;
+            /** Signatory Name */
+            signatory_name: string | null;
             /** State Code */
             state_code: string | null;
+            /** Website */
+            website: string | null;
         };
         /**
          * SettingsUpdate
@@ -2364,6 +2397,12 @@ export interface components {
             address?: string | null;
             /** Bank Details */
             bank_details?: string | null;
+            /** Brand Color */
+            brand_color?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
             /**
              * Default Gst Rate Bps
              * @default 1800
@@ -2388,8 +2427,12 @@ export interface components {
             name: string;
             /** Pan */
             pan?: string | null;
+            /** Signatory Name */
+            signatory_name?: string | null;
             /** State Code */
             state_code?: string | null;
+            /** Website */
+            website?: string | null;
         };
         /** SignupRequest */
         SignupRequest: {
@@ -4806,6 +4849,72 @@ export interface operations {
                 "application/json": components["schemas"]["SettingsUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    uploadLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

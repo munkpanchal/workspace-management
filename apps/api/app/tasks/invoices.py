@@ -6,12 +6,20 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import get_settings
-from app.core.storage import get_storage, org_key
+from app.core.storage import get_storage, key_org, org_key
 from app.db.session import make_engine
 from app.models.agency import Invoice, InvoiceLine
 from app.services.invoice_pdf import render_invoice_pdf, sha256
 from app.services.mailer import send_mail
 from app.tasks.celery_app import celery_app
+
+
+def _logo_bytes(inv: Invoice, org_id: uuid.UUID) -> bytes | None:
+    key = (inv.org_snapshot or {}).get("logo_key")
+    # A snapshot is our own data, but the key is checked against the tenant anyway.
+    if not isinstance(key, str) or key_org(key) != org_id:
+        return None
+    return get_storage().get(key)
 
 
 async def render_and_store(session: AsyncSession, org_id: uuid.UUID, invoice_id: uuid.UUID) -> str:
@@ -38,7 +46,7 @@ async def render_and_store(session: AsyncSession, org_id: uuid.UUID, invoice_id:
             )
         ).scalars()
     )
-    data = render_invoice_pdf(inv, lines)
+    data = render_invoice_pdf(inv, lines, _logo_bytes(inv, org_id))
     key = org_key(org_id, "invoices", f"{inv.id}.pdf")
     storage.put(key, data, "application/pdf")
     inv.pdf_key = key

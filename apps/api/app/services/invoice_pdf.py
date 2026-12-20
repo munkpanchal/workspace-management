@@ -5,6 +5,7 @@ a re-render produces. The creation date is pinned to the issue time, which makes
 reproducible: the same invoice always yields the same file and the same SHA-256.
 """
 
+import base64
 import hashlib
 from decimal import Decimal
 from pathlib import Path
@@ -47,7 +48,30 @@ def _percent(bps: int) -> str:
     return f"{whole}%" if frac == 0 else f"{whole}.{frac:02d}%"
 
 
-def render_invoice_pdf(inv: Invoice, lines: list[InvoiceLine]) -> bytes:
+_NEUTRAL = "#1f2937"
+_INK = "#1a1a1a"
+
+
+def _luminance(hex_color: str) -> float:
+    r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def brand_palette(color: str | None) -> dict[str, str]:
+    """The brand colour for fills, plus whichever of ink or white reads better on top of it.
+
+    Fills only: brand colour is never used for small text, because pale brands (yellow) fail on a
+    light page. WCAG contrast of white vs ink on the fill picks the text colour.
+    """
+    fill = color if color and len(color) == 7 and color.startswith("#") else _NEUTRAL
+    lum = _luminance(fill)
+    contrast_white = 1.05 / (lum + 0.05)
+    contrast_ink = (lum + 0.05) / (_luminance(_INK) + 0.05)
+    return {"fill": fill, "on_fill": "#ffffff" if contrast_white >= contrast_ink else _INK}
+
+
+def render_invoice_pdf(inv: Invoice, lines: list[InvoiceLine], logo: bytes | None = None) -> bytes:
     if inv.org_snapshot is None or inv.client_snapshot is None or inv.number is None:
         raise ValueError("only an issued invoice can be rendered")
     assert inv.issued_at is not None and inv.issue_date and inv.due_date  # noqa: S101
@@ -61,6 +85,10 @@ def render_invoice_pdf(inv: Invoice, lines: list[InvoiceLine]) -> bytes:
         "reverse_charge": inv.reverse_charge,
         "tax_mode": inv.tax_mode,
         "org": org,
+        "brand": brand_palette(org.get("brand_color")),
+        "logo_data_uri": (
+            "data:image/png;base64," + base64.b64encode(logo).decode() if logo else None
+        ),
         "client": inv.client_snapshot,
         "notes": inv.notes,
         "lines": [
