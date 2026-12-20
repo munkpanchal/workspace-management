@@ -54,3 +54,18 @@ export function useDeleteLogo(orgId: string) {
     onSuccess: (settings) => qc.setQueryData(settingsKeys.all(orgId), settings),
   });
 }
+
+/** Renders a sample invoice from the (possibly unsaved) form values and returns the PDF blob. */
+export function usePreviewInvoice(orgId: string) {
+  return useMutation({
+    mutationFn: async (body: SettingsBody) => {
+      const { data } = await api.POST("/api/v1/orgs/{org_id}/settings/invoice-preview", {
+        params: { path: { org_id: orgId } },
+        body,
+        parseAs: "blob",
+      });
+      if (!(data instanceof Blob)) throw new Error("empty preview response");
+      return data;
+    },
+  });
+}

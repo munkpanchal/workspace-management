@@ -70,6 +70,9 @@ ROUTES: tuple[Route, ...] = (
     Route("get", f"{P}/settings", None),
     Route("put", f"{P}/settings", "org:manage", body=lambda i: {"name": "Renamed"}),
     # No JSON body: an allowed role gets 415 (not an image), which is still "not forbidden".
+    Route(
+        "post", f"{P}/settings/invoice-preview", "org:manage", body=lambda i: {"name": "Renamed"}
+    ),
     Route("put", f"{P}/settings/logo", "org:manage"),
     Route("delete", f"{P}/settings/logo", "org:manage"),
     Route("get", f"{P}/clients", "client:read", is_list=True),

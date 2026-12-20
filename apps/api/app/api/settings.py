@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import TenantContext, require, tenant_context
+from app.api.deps import LimiterDep, SettingsDep, TenantContext, require, tenant_context
 from app.core.errors import AppError
 from app.schemas.settings import SettingsOut, SettingsUpdate
+from app.services import invoice_preview
 from app.services import logo as logo_image
 from app.services import org_settings as svc
 
@@ -57,3 +58,27 @@ async def upload_logo(
 @router.delete("/settings/logo", operation_id="deleteLogo")
 async def delete_logo(ctx: Annotated[TenantContext, require("org:manage")]) -> SettingsOut:
     return await svc.clear_logo(ctx)
+
+
+@router.post(
+    "/settings/invoice-preview",
+    operation_id="previewInvoice",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
+async def preview_invoice(
+    body: SettingsUpdate,
+    ctx: Annotated[TenantContext, require("org:manage")],
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> Response:
+    """Sample invoice from the submitted values. Shares the PDF limit: it runs WeasyPrint."""
+    await limiter.hit(f"org:{ctx.org_id}:rl:pdf:{ctx.user_id}", settings.rl_pdf_user)
+    pdf = await invoice_preview.render_preview(ctx, body)
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="invoice-preview.pdf"'},
+    )

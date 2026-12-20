@@ -39,6 +39,10 @@ const server = setupServer(
     logoUrl = "http://files.test/logo.png";
     return HttpResponse.json(settings());
   }),
+  http.post(`*/api/v1/orgs/${ORG}/settings/invoice-preview`, async ({ request }) => {
+    sent.push({ path: "preview", body: await request.json() });
+    return new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]), { headers: { "Content-Type": "application/pdf" } });
+  }),
   http.delete(`*/api/v1/orgs/${ORG}/settings/logo`, () => {
     sent.push({ path: "remove", body: null });
     logoUrl = null;
@@ -103,4 +107,31 @@ test("a viewer sees the branding but cannot change the logo", async () => {
   expect(await screen.findByAltText("Current logo")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+});
+
+test("previewing sends the unsaved form values and shows the PDF without saving", async () => {
+  URL.createObjectURL = () => "blob:preview";
+  URL.revokeObjectURL = () => undefined;
+  await openRoute(`/orgs/${ORG}/settings`);
+  fireEvent.change(await screen.findByLabelText("Brand colour"), { target: { value: "#1e3a8a" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview invoice" }));
+  expect(await screen.findByTitle("Invoice preview")).toHaveAttribute("src", "blob:preview");
+  expect(sent.filter((s) => s.path === "preview")).toHaveLength(1);
+  expect(sent.find((s) => s.path === "preview")?.body).toMatchObject({ brand_color: "#1e3a8a", name: "Studio" });
+  expect(sent.some((s) => s.path === "save")).toBe(false);
+});
+
+test("an invalid form blocks the preview and no request is made", async () => {
+  await openRoute(`/orgs/${ORG}/settings`);
+  fireEvent.change(await screen.findByLabelText("Brand colour"), { target: { value: "yellow" } });
+  fireEvent.click(screen.getByRole("button", { name: "Preview invoice" }));
+  expect(await screen.findByText("Use a hex colour such as #F6D246")).toBeInTheDocument();
+  expect(sent).toHaveLength(0);
+});
+
+test("a viewer does not get the preview button", async () => {
+  role = "viewer";
+  await openRoute(`/orgs/${ORG}/settings`);
+  await screen.findByLabelText("Logo file");
+  expect(screen.queryByRole("button", { name: "Preview invoice" })).toBeNull();
 });

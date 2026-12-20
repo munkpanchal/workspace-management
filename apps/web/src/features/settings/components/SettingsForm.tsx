@@ -9,6 +9,7 @@ import { FormField } from "@/components/FormField";
 import { applyApiError } from "@/lib/form-errors";
 
 import { useUpdateSettings } from "../mutations";
+import { InvoicePreview } from "./InvoicePreview";
 import { LogoField } from "./LogoField";
 import { settingsFormSchema, toSettingsBody, type SettingsFormValues } from "../schemas";
 
@@ -31,6 +32,14 @@ export function SettingsForm({ orgId, defaultValues, logoUrl, canEdit }: { orgId
     }
   });
   const ro = !canEdit;
+  // Resolves to the validated form values, or null (the errors are shown) when a field is invalid.
+  const previewBody = () =>
+    new Promise<ReturnType<typeof toSettingsBody> | null>((resolve) => {
+      void handleSubmit(
+        (values) => { resolve(toSettingsBody(values)); },
+        () => { resolve(null); },
+      )();
+    });
   const brand = useWatch({ control, name: "brand_color" });
   const swatch = /^#[0-9a-fA-F]{6}$/.test(brand) ? brand : "#1f2937";
 
@@ -83,7 +92,10 @@ export function SettingsForm({ orgId, defaultValues, logoUrl, canEdit }: { orgId
         </FormField>
       </fieldset>
       <section className="space-y-5">
-        <h2 className="mb-2 text-sm font-semibold">Invoice branding</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Invoice branding</h2>
+          {canEdit ? <InvoicePreview orgId={orgId} getBody={previewBody} /> : null}
+        </div>
         <LogoField orgId={orgId} logoUrl={logoUrl} canEdit={canEdit} />
         <fieldset disabled={ro} className="space-y-5">
           <FormField id="brand_color" label="Brand colour" hint="Fills the invoice header and total. Text on top switches to dark or white automatically." error={errors.brand_color?.message}>

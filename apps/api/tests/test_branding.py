@@ -143,3 +143,41 @@ def test_logo_of_another_tenant_is_never_read() -> None:
         "Inv", (), {"org_snapshot": {"logo_key": org_key(theirs, "branding", "logo-x.png")}}
     )()
     assert _logo_bytes(inv, mine) is None
+
+
+async def test_invoice_preview_renders_unsaved_values_and_stores_nothing(
+    client: httpx.AsyncClient, tenant_session: TenantSession
+) -> None:
+    o = await signup(client)
+    url = f"/api/v1/orgs/{o.org_id}/settings/invoice-preview"
+    body = {
+        "name": "Preview Co",
+        "brand_color": "#1E3A8A",
+        "state_code": "29",
+        "default_gst_rate_bps": 1800,
+    }
+    r = await client.post(url, headers=o.headers, json=body)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["cache-control"] == "no-store"
+    assert r.content.startswith(b"%PDF")
+    # Another colour gives different bytes, so the submitted values are what is rendered.
+    other = await client.post(url, headers=o.headers, json={**body, "brand_color": "#F6D246"})
+    assert other.content != r.content
+
+    saved = (await client.get(f"/api/v1/orgs/{o.org_id}/settings", headers=o.headers)).json()
+    assert saved["brand_color"] is None  # nothing was saved
+    async with tenant_session(org_id=o.org_id) as s:
+        count = (await s.execute(text("SELECT count(*) FROM invoices"))).scalar_one()
+    assert count == 0
+
+
+async def test_invoice_preview_validates_and_is_for_managers_only(
+    client: httpx.AsyncClient,
+) -> None:
+    o = await signup(client)
+    url = f"/api/v1/orgs/{o.org_id}/settings/invoice-preview"
+    bad = await client.post(url, headers=o.headers, json={"name": "X", "brand_color": "red"})
+    assert bad.status_code == 422
+    viewer = await add_member(client, o, "viewer")
+    assert (await client.post(url, headers=viewer.headers, json={"name": "X"})).status_code == 403

@@ -9466,6 +9466,66 @@
         ]
       }
     },
+    "/api/v1/orgs/{org_id}/settings/invoice-preview": {
+      "post": {
+        "description": "Sample invoice from the submitted values. Shares the PDF limit: it runs WeasyPrint.",
+        "operationId": "previewInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Invoice",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/orgs/{org_id}/settings/logo": {
       "delete": {
         "operationId": "deleteLogo",
