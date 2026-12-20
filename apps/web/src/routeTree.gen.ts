@@ -9,11 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrgsRouteRouteImport } from './routes/orgs/route'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicFeaturesRouteImport } from './routes/_public/features'
+import { Route as PublicSecurityRouteImport } from './routes/_public/security'
 import { Route as OrgsIndexRouteImport } from './routes/orgs/index'
 import { Route as OrgsOrgIdRouteRouteImport } from './routes/orgs/$orgId/route'
 import { Route as OrgsOrgIdIndexRouteImport } from './routes/orgs/$orgId/index'
@@ -43,9 +46,8 @@ import { Route as OrgsOrgIdProjectsProjectIdEditRouteImport } from './routes/org
 import { Route as OrgsOrgIdRetainersRetainerIdIndexRouteImport } from './routes/orgs/$orgId/retainers/$retainerId/index'
 import { Route as OrgsOrgIdRetainersRetainerIdEditRouteImport } from './routes/orgs/$orgId/retainers/$retainerId/edit'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
@@ -67,6 +69,21 @@ const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicFeaturesRoute = PublicFeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicSecurityRoute = PublicSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => PublicRoute,
 } as any)
 const OrgsIndexRoute = OrgsIndexRouteImport.update({
   id: '/',
@@ -220,12 +237,14 @@ const OrgsOrgIdRetainersRetainerIdEditRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/orgs': typeof OrgsRouteRouteWithChildren
+  '/': typeof PublicIndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
+  '/features': typeof PublicFeaturesRoute
+  '/security': typeof PublicSecurityRoute
   '/orgs/': typeof OrgsIndexRoute
   '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
@@ -255,10 +274,12 @@ export interface FileRoutesByFullPath {
   '/orgs/$orgId/retainers/$retainerId/': typeof OrgsOrgIdRetainersRetainerIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/features': typeof PublicFeaturesRoute
+  '/security': typeof PublicSecurityRoute
+  '/': typeof PublicIndexRoute
   '/orgs': typeof OrgsIndexRoute
   '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
@@ -289,12 +310,15 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/orgs': typeof OrgsRouteRouteWithChildren
+  '/_public': typeof PublicRouteWithChildren
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
+  '/_public/features': typeof PublicFeaturesRoute
+  '/_public/security': typeof PublicSecurityRoute
+  '/_public/': typeof PublicIndexRoute
   '/orgs/': typeof OrgsIndexRoute
   '/orgs/$orgId/audit': typeof OrgsOrgIdAuditRoute
   '/orgs/$orgId/receivables': typeof OrgsOrgIdReceivablesRoute
@@ -326,12 +350,14 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/orgs'
+    | '/'
     | '/accept-invite'
     | '/login'
     | '/signup'
     | '/orgs/$orgId'
+    | '/features'
+    | '/security'
     | '/orgs/'
     | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
@@ -361,10 +387,12 @@ export interface FileRouteTypes {
     | '/orgs/$orgId/retainers/$retainerId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/accept-invite'
     | '/login'
     | '/signup'
+    | '/features'
+    | '/security'
+    | '/'
     | '/orgs'
     | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
@@ -394,12 +422,15 @@ export interface FileRouteTypes {
     | '/orgs/$orgId/retainers/$retainerId'
   id:
     | '__root__'
-    | '/'
     | '/orgs'
+    | '/_public'
     | '/accept-invite'
     | '/login'
     | '/signup'
     | '/orgs/$orgId'
+    | '/_public/features'
+    | '/_public/security'
+    | '/_public/'
     | '/orgs/'
     | '/orgs/$orgId/audit'
     | '/orgs/$orgId/receivables'
@@ -430,8 +461,8 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   OrgsRouteRoute: typeof OrgsRouteRouteWithChildren
+  PublicRoute: typeof PublicRouteWithChildren
   AcceptInviteRoute: typeof AcceptInviteRoute
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
@@ -439,11 +470,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_public': {
+      id: '/_public'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof PublicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accept-invite': {
@@ -473,6 +504,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_public/': {
+      id: '/_public/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/features': {
+      id: '/_public/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof PublicFeaturesRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/security': {
+      id: '/_public/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof PublicSecurityRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/orgs/': {
       id: '/orgs/'
@@ -750,9 +802,24 @@ const OrgsRouteRouteWithChildren = OrgsRouteRoute._addFileChildren(
   OrgsRouteRouteChildren,
 )
 
+interface PublicRouteChildren {
+  PublicFeaturesRoute: typeof PublicFeaturesRoute
+  PublicSecurityRoute: typeof PublicSecurityRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicFeaturesRoute: PublicFeaturesRoute,
+  PublicSecurityRoute: PublicSecurityRoute,
+  PublicIndexRoute: PublicIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   OrgsRouteRoute: OrgsRouteRouteWithChildren,
+  PublicRoute: PublicRouteWithChildren,
   AcceptInviteRoute: AcceptInviteRoute,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
