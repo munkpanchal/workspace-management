@@ -58,6 +58,10 @@ const server = setupServer(
     HttpResponse.json({ items: [], next_cursor: null }),
   ),
   http.get(`*/api/v1/orgs/${ORG}/invoices/${INVOICE}`, () => HttpResponse.json(current)),
+  http.get(`*/api/v1/orgs/${ORG}/invoices/${INVOICE}/preview`, () => {
+    posted.push({ path: "preview", body: null });
+    return new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]), { headers: { "Content-Type": "application/pdf" } });
+  }),
   http.get(`*/api/v1/orgs/${ORG}/invoices/${INVOICE}/credit-notes`, () => HttpResponse.json([])),
   http.post(`*/api/v1/orgs/${ORG}/invoices`, async ({ request }) => {
     posted.push({ path: "create", body: await request.json() });
@@ -180,4 +184,20 @@ test("a viewer can read invoices but sees no actions", async () => {
   // The new-invoice page bounces roles that cannot write back to the list.
   await waitFor(() => { expect(router.state.location.pathname).toBe(`/orgs/${ORG}/invoices`); });
   expect(screen.queryByRole("link", { name: "New invoice" })).not.toBeInTheDocument();
+});
+
+test("a draft can be previewed without issuing it, and an issued invoice has no preview button", async () => {
+  URL.createObjectURL = () => "blob:draft";
+  URL.revokeObjectURL = () => undefined;
+  await openRoute(`/orgs/${ORG}/invoices/${INVOICE}`);
+  fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
+  expect(await screen.findByTitle("Draft preview")).toHaveAttribute("src", "blob:draft");
+  expect(posted.map((p) => p.path)).toEqual(["preview"]);
+
+  cleanup();
+  queryClient.clear(); // the draft is cached; the issued copy must be fetched
+  current = issued;
+  await openRoute(`/orgs/${ORG}/invoices/${INVOICE}`);
+  await screen.findByRole("button", { name: "Download PDF" });
+  expect(screen.queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
 });

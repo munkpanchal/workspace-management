@@ -49,11 +49,15 @@
   .foot { position: fixed; left: 0; right: 0; bottom: -22mm; height: 22mm; padding: 0 16mm; }
   .foot .contact { border-top: 0.25mm solid #999; padding-top: 4mm; font-size: 9pt; }
   .foot .contact span { margin-right: 9mm; }
+  .watermark { position: fixed; top: 105mm; left: 0; right: 0; text-align: center;
+               font-size: 120pt; font-weight: bold; letter-spacing: 8pt; color: #000;
+               opacity: 0.06; transform: rotate(-30deg); }
   .corner { position: fixed; right: 0; bottom: -22mm; width: 20mm; height: 22mm;
             background: {{ brand.fill }}; border-top-left-radius: 14mm; }
 </style>
 </head>
 <body>
+  {% if draft %}<div class="watermark">DRAFT</div>{% endif %}
   <div class="band">
     <table><tr>
       <td>
@@ -67,7 +71,7 @@
   <div class="page">
     <table class="head"><tr>
       <td style="width: 38%">
-        <h1>Tax invoice</h1>
+        <h1>Tax invoice{% if draft %} <span class="muted" style="font-size: 11pt">(draft)</span>{% endif %}</h1>
         <table class="meta">
           <tr><td class="label">No.</td><td>{{ number }}</td></tr>
           <tr><td class="label">Date</td><td>{{ issue_date }}</td></tr>

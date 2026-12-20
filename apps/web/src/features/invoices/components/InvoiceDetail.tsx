@@ -14,6 +14,7 @@ import { BalancePanel } from "@/features/payments/components/BalancePanel";
 import { CreditNotes } from "@/features/payments/components/CreditNotes";
 
 import { useDeleteInvoice, useDownloadPdf, useIssueInvoice } from "../mutations";
+import { DraftPreview } from "./DraftPreview";
 import { InvoiceActions } from "./InvoiceActionsBar";
 import { TotalsSummary } from "./TotalsSummary";
 
@@ -51,6 +52,7 @@ export function InvoiceDetail({
                 {pdf.isPending ? "Preparing PDF..." : "Download PDF"}
               </Button>
             ) : null}
+            {isDraft ? <DraftPreview orgId={orgId} invoiceId={invoice.id} /> : null}
             {isDraft && can(role, "invoice:write") ? (
               <>
                 <Button variant="outline" asChild>

@@ -144,3 +144,17 @@ export function useDownloadPdf(orgId: string, invoiceId: string) {
     },
   });
 }
+
+/** A GET, but a mutation: a fresh render each time, never cached, and it has no side effects. */
+export function useDraftPreview(orgId: string, invoiceId: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await api.GET("/api/v1/orgs/{org_id}/invoices/{invoice_id}/preview", {
+        params: { path: { org_id: orgId, invoice_id: invoiceId } },
+        parseAs: "blob",
+      });
+      if (!(data instanceof Blob)) throw new Error("empty preview response");
+      return data;
+    },
+  });
+}

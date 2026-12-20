@@ -110,6 +110,27 @@ async def send_invoice(
     return Response(status_code=202)
 
 
+@router.get(
+    "/invoices/{invoice_id}/preview",
+    operation_id="previewDraftInvoice",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
+async def preview_draft(
+    ctx: Read, invoice_id: uuid.UUID, limiter: LimiterDep, settings: SettingsDep
+) -> Response:
+    """A draft rendered as it would look if issued now, with a DRAFT mark and no number."""
+    await limiter.hit(f"org:{ctx.org_id}:rl:pdf:{ctx.user_id}", settings.rl_pdf_user)
+    pdf = await svc.preview_draft(ctx, invoice_id)
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="draft-preview.pdf"'},
+    )
+
+
 @router.get("/invoices/{invoice_id}/pdf", operation_id="getInvoicePdf")
 async def invoice_pdf(
     ctx: Read, invoice_id: uuid.UUID, limiter: LimiterDep, settings: SettingsDep

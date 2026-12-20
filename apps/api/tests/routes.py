@@ -143,6 +143,7 @@ ROUTES: tuple[Route, ...] = (
         "invoice:issue",
         body=lambda i: {"to": ["billing@example.com"]},
     ),
+    Route("get", f"{P}/invoices/{{invoice_id}}/preview", "invoice:read"),
     Route("get", f"{P}/invoices/{{invoice_id}}/pdf", "invoice:read"),
     Route("get", f"{P}/invoices/{{invoice_id}}/credit-notes", "invoice:read"),
     Route(

@@ -181,3 +181,41 @@ async def test_invoice_preview_validates_and_is_for_managers_only(
     assert bad.status_code == 422
     viewer = await add_member(client, o, "viewer")
     assert (await client.post(url, headers=viewer.headers, json={"name": "X"})).status_code == 403
+
+
+async def test_draft_preview_renders_without_numbering_or_saving(
+    client: httpx.AsyncClient, tenant_session: TenantSession
+) -> None:
+    who = await signup(client)
+    await ready_org(client, who, prefix=None)  # a draft can be previewed before the prefix is set
+    inv = await new_invoice(client, who)
+    url = f"/api/v1/orgs/{who.org_id}/invoices/{inv['id']}/preview"
+    r = await client.get(url, headers=who.headers)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF")
+
+    async with tenant_session(org_id=who.org_id) as s:
+        row = (
+            await s.execute(
+                text("SELECT status, number, org_snapshot, pdf_key FROM invoices WHERE id = :i"),
+                {"i": inv["id"]},
+            )
+        ).one()
+        counters = (await s.execute(text("SELECT count(*) FROM doc_counters"))).scalar_one()
+    assert (row.status, row.number, row.org_snapshot, row.pdf_key) == ("draft", None, None, None)
+    assert counters == 0  # no invoice number was consumed
+
+
+async def test_draft_preview_refuses_issued_and_empty_invoices(client: httpx.AsyncClient) -> None:
+    who = await signup(client)
+    await ready_org(client, who)
+    base_url = f"/api/v1/orgs/{who.org_id}/invoices"
+    empty = await new_invoice(client, who, lines=[])
+    r = await client.get(f"{base_url}/{empty['id']}/preview", headers=who.headers)
+    assert (r.status_code, r.json()["error"]["code"]) == (422, "no_lines")
+
+    inv = await new_invoice(client, who)
+    assert (await issue(client, who, inv["id"])).status_code == 200
+    r = await client.get(f"{base_url}/{inv['id']}/preview", headers=who.headers)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "invoice_not_draft")

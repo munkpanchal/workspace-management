@@ -10,9 +10,9 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.api.deps import TenantContext
-from app.core.storage import get_storage, key_org
 from app.models.agency import Invoice, InvoiceLine, OrgSettings
 from app.schemas.settings import SettingsUpdate
+from app.services import logo as logo_image
 from app.services.invoice_pdf import render_invoice_pdf
 
 _CLIENT_STATE = "29"
@@ -29,9 +29,7 @@ async def render_preview(ctx: TenantContext, body: SettingsUpdate) -> bytes:
             select(OrgSettings.logo_key).where(OrgSettings.org_id == ctx.org_id)
         )
     ).scalar_one_or_none()
-    logo = None
-    if logo_key and key_org(logo_key) == ctx.org_id:
-        logo = get_storage().get(logo_key)
+    logo = logo_image.stored(logo_key, ctx.org_id)
 
     taxable = [int(qty * price) for _, _, qty, price in _SAMPLE_LINES]
     subtotal = sum(taxable)

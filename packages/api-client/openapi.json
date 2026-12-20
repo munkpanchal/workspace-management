@@ -6848,6 +6848,66 @@
         ]
       }
     },
+    "/api/v1/orgs/{org_id}/invoices/{invoice_id}/preview": {
+      "get": {
+        "description": "A draft rendered as it would look if issued now, with a DRAFT mark and no number.",
+        "operationId": "previewDraftInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Draft",
+        "tags": [
+          "invoices"
+        ]
+      }
+    },
     "/api/v1/orgs/{org_id}/invoices/{invoice_id}/send": {
       "post": {
         "operationId": "sendInvoice",

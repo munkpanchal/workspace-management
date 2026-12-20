@@ -95,7 +95,9 @@ async def test_lists_never_contain_other_tenants_rows(client: httpx.AsyncClient)
         r = await call(client, route, a, a.org_id, a_ids)
         # A draft has no PDF yet: 409 is the correct answer for that one route.
         pdf_of_draft = route.path.endswith("/pdf") and r.status_code == 409
-        assert r.status_code in (200, 403) or pdf_of_draft, route.path
+        # The draft preview needs the organization's state to compute tax: 422 until it is set.
+        preview_not_ready = route.path.endswith("/preview") and r.status_code == 422
+        assert r.status_code in (200, 403) or pdf_of_draft or preview_not_ready, route.path
         leaked = [i for i in foreign_ids if i in r.text]
         assert not leaked, f"{route.path} leaked {leaked}"
 

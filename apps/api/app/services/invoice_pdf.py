@@ -71,7 +71,9 @@ def brand_palette(color: str | None) -> dict[str, str]:
     return {"fill": fill, "on_fill": "#ffffff" if contrast_white >= contrast_ink else _INK}
 
 
-def render_invoice_pdf(inv: Invoice, lines: list[InvoiceLine], logo: bytes | None = None) -> bytes:
+def render_invoice_pdf(
+    inv: Invoice, lines: list[InvoiceLine], logo: bytes | None = None, *, draft: bool = False
+) -> bytes:
     if inv.org_snapshot is None or inv.client_snapshot is None or inv.number is None:
         raise ValueError("only an issued invoice can be rendered")
     assert inv.issued_at is not None and inv.issue_date and inv.due_date  # noqa: S101
@@ -84,6 +86,7 @@ def render_invoice_pdf(inv: Invoice, lines: list[InvoiceLine], logo: bytes | Non
         "place_of_supply": inv.place_of_supply_state_code,
         "reverse_charge": inv.reverse_charge,
         "tax_mode": inv.tax_mode,
+        "draft": draft,
         "org": org,
         "brand": brand_palette(org.get("brand_color")),
         "logo_data_uri": (

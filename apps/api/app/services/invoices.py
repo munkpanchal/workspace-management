@@ -46,7 +46,9 @@ from app.schemas.invoices import (
 )
 from app.schemas.projects import MAX_PAISE
 from app.services import audit, idempotency
+from app.services import logo as logo_image
 from app.services.common import escape_like, field_error, field_errors
+from app.services.invoice_pdf import render_invoice_pdf
 from app.tasks.dispatch import enqueue_render, enqueue_send
 
 _AUDIT = (
@@ -809,3 +811,72 @@ async def send_invoice(ctx: TenantContext, invoice_id: uuid.UUID, body: SendIn) 
     if not get_settings().smtp_host:
         raise AppError(503, "mail_not_configured", "Email is not configured on this server")
     enqueue_send(ctx.org_id, inv.id, [str(x) for x in body.to], body.message)
+
+
+async def preview_draft(ctx: TenantContext, invoice_id: uuid.UUID) -> bytes:
+    """Render a draft as it would look if issued now. Read-only: nothing is numbered or saved.
+
+    Amounts are recomputed the way `issue_invoice` does. The copies below are never added to the
+    session, so none of this can be flushed.
+    """
+    inv = (
+        await ctx.session.execute(
+            select(Invoice).where(Invoice.id == invoice_id, Invoice.org_id == ctx.org_id)
+        )
+    ).scalar_one_or_none()
+    if inv is None:
+        raise not_found()
+    if inv.status != "draft":
+        raise AppError(409, "invoice_not_draft", "Only a draft can be previewed; open its PDF")
+    lines = await _lines(ctx, inv.id)
+    if not lines:
+        raise AppError(422, "no_lines", "Add at least one line to preview the invoice")
+    org, settings = await _org(ctx)
+    if not org.state_code:
+        raise AppError(
+            422,
+            "organization_not_ready",
+            "Set your organization's state in Settings to preview the invoice",
+        )
+    client = await _client(ctx, inv.client_id)
+
+    mode, amounts, totals = _amounts(
+        [_as_in(x) for x in lines], org.state_code, inv.place_of_supply_state_code
+    )
+    when = inv.issue_date or today_ist()
+    terms = (
+        client.payment_terms_days
+        if client.payment_terms_days is not None
+        else (settings.default_payment_terms_days if settings else 30)
+    )
+    shown = Invoice(
+        number="DRAFT",
+        org_snapshot=_org_snapshot(org, settings),
+        client_snapshot=_client_snapshot(client),
+        issued_at=datetime.now().astimezone(),
+        issue_date=when,
+        due_date=inv.due_date or when + timedelta(days=terms),
+        place_of_supply_state_code=inv.place_of_supply_state_code,
+        reverse_charge=inv.reverse_charge,
+        tax_mode=mode,
+        notes=inv.notes,
+        subtotal_paise=totals.subtotal_paise,
+        cgst_paise=totals.cgst_paise,
+        sgst_paise=totals.sgst_paise,
+        igst_paise=totals.igst_paise,
+        total_paise=totals.total_paise,
+    )
+    rows = [
+        InvoiceLine(
+            line_no=x.line_no,
+            description=x.description,
+            sac_code=x.sac_code,
+            quantity=x.quantity,
+            unit_price_paise=x.unit_price_paise,
+            taxable_paise=a.taxable_paise,
+            gst_rate_bps=x.gst_rate_bps,
+        )
+        for x, a in zip(lines, amounts, strict=True)
+    ]
+    logo = logo_image.stored(settings.logo_key if settings else None, ctx.org_id)
+    return render_invoice_pdf(shown, rows, logo, draft=True)

@@ -5,10 +5,12 @@ can reach the PDF renderer. SVG is refused on purpose: it can reference external
 """
 
 import hashlib
+import uuid
 from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
 
+from app.core.storage import get_storage, key_org
 from app.services.common import field_errors
 
 MAX_UPLOAD_BYTES = 512 * 1024
@@ -38,3 +40,10 @@ def normalise(raw: bytes) -> bytes:
 
 def digest(png: bytes) -> str:
     return hashlib.sha256(png).hexdigest()[:40]
+
+
+def stored(key: object, org_id: uuid.UUID) -> bytes | None:
+    """A logo's bytes, or None when there is none or the key belongs to another tenant."""
+    if not isinstance(key, str) or key_org(key) != org_id:
+        return None
+    return get_storage().get(key)
