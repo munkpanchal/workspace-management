@@ -2,9 +2,9 @@ import asyncio
 import logging
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
+from app.db.session import make_engine
 from app.tasks.celery_app import celery_app
 
 log = logging.getLogger(__name__)
@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 # The 7-day retention lives in the database function from migration 0007, which is the real limit.
 async def purge_idempotency_keys() -> int:
-    engine = create_async_engine(str(get_settings().database_url))
+    engine = make_engine(get_settings())
     try:
         async with engine.begin() as conn:
             return int((await conn.execute(text("SELECT purge_idempotency_keys()"))).scalar_one())

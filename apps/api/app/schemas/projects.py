@@ -9,7 +9,7 @@ from app.schemas.common import OptStr, StrictModel
 BillingType = Literal["fixed", "retainer"]
 ProjectStatus = Literal["active", "on_hold", "completed", "cancelled"]
 CostCategory = Literal["freelancer", "vendor", "tool", "other"]
-MAX_PAISE = 10**13  # 100 billion rupees: far beyond any agency, well inside BIGINT
+MAX_PAISE = 10**13  # 100 billion rupees: far beyond any company, well inside BIGINT
 
 
 def _code(value: object) -> object:

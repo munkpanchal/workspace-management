@@ -7,7 +7,10 @@ export default defineConfig({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
   server: {
+    // The one frontend origin (also the Docker dev web port and the API's ALLOWED_ORIGINS).
+    // Fail if it is busy instead of drifting to a port the API would reject.
     port: 5173,
+    strictPort: true,
     // One origin: the browser only talks to Vite, which forwards /api.
     proxy: { "/api": { target: process.env["API_PROXY_TARGET"] ?? "http://localhost:8000" } },
   },

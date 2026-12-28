@@ -9,6 +9,7 @@ from app.api import (
     audit,
     auth,
     clients,
+    cron,
     exports,
     files,
     health,
@@ -45,7 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     production = get_settings().env == "production"
     app = FastAPI(
-        title="Agency API",
+        title="Lekha Jokha API",
         version="0.1.0",
         lifespan=lifespan,
         # The schema and the interactive docs are for development; production does not serve them.
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
         audit.router,
         retainers.router,
         files.router,
+        cron.router,
     ):
         app.include_router(router, prefix="/api/v1")
     return app

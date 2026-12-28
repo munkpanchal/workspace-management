@@ -5,7 +5,7 @@ from app.core.config import get_settings
 
 settings = get_settings()
 celery_app = Celery(
-    "agency",
+    "lekhajokha",
     broker=str(settings.redis_url),
     backend=str(settings.redis_url),
     include=["app.tasks.invoices", "app.tasks.retainers", "app.tasks.maintenance"],

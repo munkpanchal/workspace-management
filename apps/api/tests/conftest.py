@@ -258,8 +258,13 @@ def jobs(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, ...]]]
     Tests that need the effect call the task function directly (see test_invoice_pdf).
     """
     calls: dict[str, list[tuple[object, ...]]] = {"render": [], "send": []}
-    monkeypatch.setattr(
-        "app.services.invoices.enqueue_render", lambda *a: calls["render"].append(a)
-    )
-    monkeypatch.setattr("app.services.invoices.enqueue_send", lambda *a: calls["send"].append(a))
+
+    async def render(*a: object) -> None:
+        calls["render"].append(a)
+
+    async def send(*a: object) -> None:
+        calls["send"].append(a)
+
+    monkeypatch.setattr("app.services.invoices.enqueue_render", render)
+    monkeypatch.setattr("app.services.invoices.enqueue_send", send)
     return calls

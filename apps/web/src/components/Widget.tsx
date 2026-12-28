@@ -39,10 +39,10 @@ interface Props {
 
 export function Widget({ title, description, action, children, className, skeletonClassName }: Props) {
   return (
-    <section aria-label={title} className={cn("min-w-0 rounded-lg border p-4", className)}>
+    <section aria-label={title} className={cn("glass min-w-0 rounded-2xl p-5", className)}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
           {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
         </div>
         {action ? <div className="shrink-0 text-sm">{action}</div> : null}

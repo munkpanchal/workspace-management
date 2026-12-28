@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     database_url: PostgresDsn
     migrator_database_url: PostgresDsn | None = None
     redis_url: RedisDsn
+    # True behind a transaction-mode pooler (Supabase port 6543), which cannot keep prepared
+    # statements between transactions.
+    db_transaction_pooler: bool = False
     db_connect_attempts: int = Field(default=10, ge=1)
     db_connect_backoff_seconds: float = Field(default=1.0, gt=0)
 
@@ -23,7 +26,7 @@ class Settings(BaseSettings):
     invitation_ttl_days: int = Field(default=7, ge=1)
     cookie_secure: bool = True
     # Comma separated origins allowed to call refresh and logout (the SPA origin).
-    allowed_origins: str = "http://localhost:8080,http://localhost:5173"
+    allowed_origins: str = "http://localhost:5173"
 
     # Rate limits: (max attempts, window seconds).
     rl_login_ip: tuple[int, int] = (30, 600)
@@ -48,6 +51,11 @@ class Settings(BaseSettings):
     s3_access_key: SecretStr | None = None
     s3_secret_key: SecretStr | None = None
     download_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+
+    # Background work. "celery" needs a worker and beat. "inline" runs jobs inside the request and
+    # relies on an external scheduler calling /api/v1/cron/* with CRON_SECRET.
+    task_backend: Literal["celery", "inline"] = "celery"
+    cron_secret: SecretStr | None = Field(default=None, min_length=16)
 
     # Outgoing mail. Empty smtp_host means mail is not configured and sending returns 503.
     smtp_host: str = ""

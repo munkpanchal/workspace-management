@@ -22,7 +22,7 @@ EXPOSE 8080 8443
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD wget -qO- http://127.0.0.1:8080/nginx-health || exit 1
 
-# Development (the default target): plain HTTP on 8080.
+# Development (the default target): plain HTTP on 8080 inside the container, published as 5173.
 FROM docker.io/nginxinc/nginx-unprivileged:1.28-alpine AS dev
 COPY infra/nginx/zones.conf /etc/nginx/conf.d/00-zones.conf
 COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf

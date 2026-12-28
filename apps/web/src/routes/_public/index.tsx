@@ -1,77 +1,85 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
+import { Fragment, type CSSProperties } from "react";
 
-import { ItemGrid, Section, type Item } from "@/components/public/Section";
-
-const highlights: readonly Item[] = [
-  {
-    title: "GST invoices that add up",
-    body: "Drafts, numbered issue and void. CGST and SGST for in-state clients, IGST for the rest, computed on the server in whole paise.",
-  },
-  {
-    title: "Payments with TDS",
-    body: "Record what the client paid and what they withheld. Allocate across invoices and keep credit notes against the right client.",
-  },
-  {
-    title: "Retainers on autopilot",
-    body: "Monthly retainers create their own draft invoices on the billing day. Missed months are caught up, capped, and land in a review inbox.",
-  },
-  {
-    title: "Know who owes you",
-    body: "Client balances and an aging report show what is overdue, and by how long, before it becomes a chase.",
-  },
-  {
-    title: "Margins per project",
-    body: "Log project costs against billed revenue to see the margin on each project and the monthly recurring revenue from retainers.",
-  },
-  {
-    title: "Your team, with limits",
-    body: "Owner, admin, finance, project manager and viewer roles. Margins, payments and exports stay with the people who need them.",
-  },
-];
-
-const steps: readonly Item[] = [
-  { title: "1. Set up your organization", body: "Sign up, then add your state, invoice prefix, logo, brand colour and contact footer." },
-  { title: "2. Add clients and projects", body: "Store GSTIN, state and a default TDS rate once. Contacts and projects hang off each client." },
-  { title: "3. Bill and get paid", body: "Issue invoices as branded PDFs, email them, record payments and watch receivables clear." },
-];
+import { Bento } from "@/components/public/home/Bento";
+import { HeroPreview } from "@/components/public/home/HeroPreview";
+import { SectionHead } from "@/components/public/Section";
+import { Audience, Compare, Cta, Facts, Faq, NameStory, Steps, Ticker } from "@/components/public/home/Sections";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/_public/")({
-  head: () => ({ meta: [{ title: "Agency: GST billing and receivables for agencies" }] }),
+  head: () =>
+    pageHead({
+      title: "Apna Lekha Jokha: run your whole company from books that add up",
+      description:
+        "One workspace for Indian service companies: clients, projects, GST invoices, retainers, payments with TDS, receivables, margins and team access.",
+      path: "/",
+    }),
   component: Home,
 });
+
+const headline = ["Run", "your", "whole", "company", "from", "books", "that"];
 
 function Home() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-4 py-20">
-        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          Invoices, TDS and receivables for your agency, in one place.
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          Agency is the finance back office for Indian agencies and studios: clients, projects, GST invoices, retainers, payments with TDS,
-          and reports that show who owes you and what each project earns.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg">
-            <Link to="/signup">Create your organization</Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <Link to="/features">See all features</Link>
-          </Button>
+      <section className="relative isolate overflow-hidden">
+        <div className="mx-auto grid max-w-6xl items-center gap-16 px-4 py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
+          <div>
+            <span className="word-in inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-success" />
+              Built for Indian service companies
+            </span>
+            <h1 className="mt-7 text-5xl leading-[1.04] font-semibold tracking-tight sm:text-7xl">
+              {headline.map((w, i) => (
+                <Fragment key={w}>
+                  <span className="word-in" style={{ "--d": `${String(150 + i * 90)}ms` } as CSSProperties}>
+                    {w}
+                  </span>{" "}
+                </Fragment>
+              ))}
+              <span className="word-in text-primary" style={{ "--d": "900ms" } as CSSProperties}>
+                add up.
+              </span>
+            </h1>
+            <p className="word-in mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground" style={{ "--d": "1050ms" } as CSSProperties}>
+              Clients, projects, GST invoices, retainers, payments and reports, in one workspace your whole team shares. You always know who owes you, what
+              each project earns and where the company stands.
+            </p>
+            <div className="word-in mt-9 flex flex-wrap gap-3" style={{ "--d": "1200ms" } as CSSProperties}>
+              <Button asChild size="lg" arrow>
+                <Link to="/signup">Start your own Lekha Jokha</Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/features">See everything it does</Link>
+              </Button>
+            </div>
+          </div>
+          <HeroPreview />
         </div>
       </section>
-      <Section title="What it does" intro="Everything an agency needs between a signed scope and money in the bank.">
-        <ItemGrid items={highlights} />
-      </Section>
-      <Section title="How it works">
-        <ItemGrid items={steps} />
-      </Section>
-      <Section title="Each organization is walled off" intro="Your data is isolated at the database, not just in the app.">
-        <Button asChild variant="outline">
-          <Link to="/security">How we protect your data</Link>
-        </Button>
-      </Section>
+
+      <Ticker />
+
+      <section className="mx-auto max-w-6xl px-4 py-24">
+        <SectionHead
+          eyebrow="One workspace"
+          title="Every part of the business, on one account."
+          lead="A client becomes a project, a project becomes an invoice, an invoice becomes a payment. Each step builds on the one before. Figures in the pictures are illustrative."
+        />
+        <div className="mt-12">
+          <Bento />
+        </div>
+      </section>
+
+      <Compare />
+      <Steps />
+      <Facts />
+      <Audience />
+      <NameStory />
+      <Faq />
+      <Cta />
     </>
   );
 }

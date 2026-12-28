@@ -7,7 +7,7 @@ docker compose --env-file .env -f infra/compose.yaml up --build
 podman compose --env-file .env -f infra/compose.yaml up --build
 ```
 
-Web: http://localhost:8080 (Nginx serves the SPA and proxies `/api`). Mailpit UI: http://localhost:8025.
+Web: http://localhost:5173 (the only frontend port; Nginx serves the SPA and proxies `/api`). Mailpit UI: http://localhost:8025. `pnpm dev` (Vite) uses the same port and refuses to start if the stack is up, so run one at a time.
 
 ## Where they differ
 

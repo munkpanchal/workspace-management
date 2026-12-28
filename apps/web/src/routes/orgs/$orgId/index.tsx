@@ -70,7 +70,7 @@ function Actions({ orgId, role }: { orgId: string; role: Role }) {
 function MoneyOverview({ orgId, role }: { orgId: string; role: Role }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-px overflow-hidden rounded-2xl border bg-border shadow-glow sm:grid-cols-2 lg:grid-cols-4">
         <StatTile title="Outstanding"><OutstandingStat orgId={orgId} /></StatTile>
         <StatTile title="Overdue"><OverdueStat orgId={orgId} /></StatTile>
         <StatTile title="Revenue this month"><MonthRevenueStat orgId={orgId} /></StatTile>

@@ -1,8 +1,18 @@
 import { Badge } from "@workspace/ui/components/badge";
 
-const VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  active: "secondary",
+type Variant = "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
+
+const VARIANTS: Record<string, Variant> = {
+  active: "success",
+  paid: "success",
+  issued: "default",
+  sent: "default",
+  partially_paid: "warning",
+  pending: "warning",
   suspended: "destructive",
+  void: "destructive",
+  overdue: "destructive",
+  failed: "destructive",
 };
 
 export function StatusBadge({ status }: { status: string }) {

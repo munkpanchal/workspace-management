@@ -12,22 +12,22 @@ Facts verified by rehearsal on a laptop (self-signed certificate, throwaway MinI
 4. Certificate (host certbot, webroot mode so Nginx keeps running):
    ```sh
    sudo mkdir -p /var/www/certbot
-   sudo certbot certonly --standalone -d app.example.com   # first time only, before Nginx is up
+   sudo certbot certonly --standalone -d apnalekhajokha.in   # first time only, before Nginx is up
    ```
    Renewals use the webroot: `certbot renew --webroot -w /var/www/certbot --deploy-hook "docker exec agency-web-1 nginx -s reload"`, run twice daily from `/etc/cron.d/certbot` (the package installs a timer; add the deploy hook to `/etc/letsencrypt/renewal/<domain>.conf`). Check with `certbot renew --dry-run`.
 5. Instance role (preferred over keys): read and write on the files bucket, and on the backup prefix. Leave `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `BACKUP_ACCESS_KEY` and `BACKUP_SECRET_KEY` empty so boto3 and the AWS CLI use the role. Set `S3_ENDPOINT_URL` empty for real AWS.
 6. `/opt/agency/.env.prod`, mode 600, from `.env.prod.example`. Generate secrets with `openssl rand -hex 32`. The API refuses to start in production with a `CHANGE_ME` secret, insecure cookies, or a non-https origin.
 7. Bucket for backups: versioning on, block public access, lifecycle rule that expires `db/` objects after 30 days (and noncurrent versions after 7).
 8. GitHub: create environment `production` with a required reviewer. Secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (a key used only for this), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan -t ed25519 host`, checked against the fingerprint in the EC2 console). GHCR packages must be readable by the token used on the host: the workflow logs in with the job's `GITHUB_TOKEN` for the duration of the deploy and logs out after.
-9. Backup cron on the host, as `deploy`, `/etc/cron.d/agency-backup`:
+9. Backup cron on the host, as `deploy`, `/etc/cron.d/lekha-backup`:
    ```
-   30 2 * * * deploy cd /opt/agency && TAG=$(cat .deploy/current) docker compose --env-file .env.prod -f compose.prod.yaml --profile tools run --rm backup backup.sh >> /var/log/agency-backup.log 2>&1
+   30 2 * * * deploy cd /opt/agency && TAG=$(cat .deploy/current) docker compose --env-file .env.prod -f compose.prod.yaml --profile tools run --rm backup backup.sh >> /var/log/lekha-backup.log 2>&1
    ```
    Alert on a missing line for the day (for example a dead-man check such as healthchecks.io called from the script's success path, not added yet).
 
 ## Deploy
 
-Merging to `main` runs CI. When CI succeeds the `deploy` workflow builds `agency-api`, `agency-web` (prod target) and `agency-backup` tagged with the commit SHA, waits for approval on `production`, copies `compose.prod.yaml`, `deploy/deploy.sh` and `postgres/01-roles.sh` to `/opt/agency`, and runs `deploy/deploy.sh <sha>`.
+Merging to `main` runs CI. When CI succeeds the `deploy` workflow builds `lekhajokha-api`, `lekhajokha-web` (prod target) and `lekhajokha-backup` tagged with the commit SHA, waits for approval on `production`, copies `compose.prod.yaml`, `deploy/deploy.sh` and `postgres/01-roles.sh` to `/opt/agency`, and runs `deploy/deploy.sh <sha>`.
 
 `deploy.sh` does, in order: pull images, start Postgres and Redis, **back up the database to S3** (skipped on the first deploy), run `alembic upgrade head` as `app_migrator`, start api, worker, beat and web, then the **health gate**: `https://SITE_DOMAIN/api/v1/readyz` (database and Redis) and `/` answer 200 through Nginx and all six services are running. Up to 30 tries, 5 s apart (`GATE_TRIES`, `GATE_DELAY`). If the gate fails it prints the logs and **starts the previous tag again**, then exits non-zero so the workflow shows red. State is in `/opt/agency/.deploy/{current,previous}`.
 
@@ -93,3 +93,54 @@ Only `/opt/agency/.env.prod` (mode 600) and GitHub environment secrets hold secr
 - Bad release that passed the gate: rollback, then fix forward.
 - Data loss or corruption: stop writes (`stop api worker beat`), restore into `agency_restore`, verify, cut over.
 - Suspected cross-tenant leak: treat as critical. Stop the API, keep logs, then investigate with `docs/rls.md`.
+
+## Vercel
+
+An alternative to the Docker host. `vercel.json` builds two services in one project: the SPA, and the API from `apps/api/Dockerfile.vercel` (Container Runtime, beta). There is no worker or beat: `TASK_BACKEND=inline` renders and emails inside the request (no automatic retries), and Vercel Cron calls `/api/v1/cron/*`. Commercial use needs the Pro plan.
+
+### Services to create
+
+- Postgres (Supabase), in Mumbai to sit next to the API (`regions` in `vercel.json`). See below.
+- Redis (Upstash). Rate limiting fails closed without it.
+- A private S3-compatible bucket: Supabase Storage, Cloudflare R2 or AWS S3. Vercel Blob is not S3-compatible.
+- An SMTP provider.
+
+### Supabase
+
+1. Create the project. Turn off Integrations > Data API > **Enable Data API**: the app does not use it.
+2. Database Settings: turn on **Enforce SSL**, download the CA certificate and save it as `apps/api/certs/supabase-ca.crt`.
+3. From the **Connect** dialog, copy the pooler host. Usernames are `ROLE.PROJECT_REF`.
+4. Run `infra/vercel/supabase-roles.sql` once (command in its header). Use different random passwords for the two roles (`openssl rand -hex 24`).
+5. Run the migrations (below) through the session pooler, port 5432. The API uses the transaction pooler, port 6543. The direct host is IPv6-only without the IPv4 add-on.
+
+Optional, Storage: create a **private** bucket and S3 access keys. Those keys bypass RLS and reach every bucket, so they belong only in the API's environment. Upload a logo and download a PDF after the first deploy to confirm it works.
+
+The free plan pauses inactive projects and has no daily backups. Use a paid plan for real books.
+
+### Environment variables (Production)
+
+| Name | Value |
+| --- | --- |
+| `ENV` | `production` |
+| `DATABASE_URL` | `postgresql+asyncpg://app_runtime.REF:PASSWORD@POOLER_HOST:6543/postgres?ssl=verify-full` |
+| `DB_TRANSACTION_POOLER` | `true` |
+| `PGSSLROOTCERT` | `/app/certs/supabase-ca.crt` |
+| `REDIS_URL` | Upstash `rediss://` URL |
+| `JWT_SECRET` | `openssl rand -hex 32` |
+| `CRON_SECRET` | `openssl rand -hex 32` |
+| `ALLOWED_ORIGINS` | the exact public origin, for example `https://app.example.com` |
+| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | bucket credentials |
+| `S3_ENDPOINT_URL`, `S3_REGION` | Supabase: `https://REF.storage.supabase.co/storage/v1/s3` and the project region. R2: the account endpoint and `auto` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | mail provider (`SMTP_STARTTLS` defaults to true) |
+
+Do not set `MIGRATOR_DATABASE_URL` in Vercel. Keep preview deployments off the production database.
+
+### Release
+
+```sh
+# From your machine, before deploying code that needs a new migration.
+cd apps/api && PGSSLROOTCERT=certs/supabase-ca.crt MIGRATOR_DATABASE_URL='postgresql+asyncpg://app_migrator.REF:PASSWORD@POOLER_HOST:5432/postgres?ssl=verify-full' uv run alembic upgrade head
+cd ../.. && vercel deploy --prod
+```
+
+Crons run on production deployments only.

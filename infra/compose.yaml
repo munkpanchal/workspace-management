@@ -8,7 +8,7 @@ x-api-env: &api-env
   DATABASE_URL: postgresql+asyncpg://app_runtime:${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-agency}
   REDIS_URL: redis://redis:6379/0
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
   # Trust X-Forwarded-For from Nginx so rate limits see the real client. Safe only because the
   # API port is bound to loopback below; never publish it publicly.
   FORWARDED_ALLOW_IPS: "*"
@@ -67,7 +67,7 @@ services:
 
   migrate:
     build: *api-build
-    image: agency-api:dev
+    image: lekhajokha-api:dev
     command:
       - sh
       - -c
@@ -79,7 +79,7 @@ services:
     restart: "no"
 
   api:
-    image: agency-api:dev
+    image: lekhajokha-api:dev
     environment: *api-env
     volumes: ["storage:/data/storage"]
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
@@ -89,7 +89,7 @@ services:
       migrate: { condition: service_completed_successfully }
 
   worker:
-    image: agency-api:dev
+    image: lekhajokha-api:dev
     command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO"]
     environment: *api-env
     volumes: ["storage:/data/storage"]
@@ -105,7 +105,7 @@ services:
 
   # Exactly one beat. Never scale this service above 1 or schedules fire twice.
   beat:
-    image: agency-api:dev
+    image: lekhajokha-api:dev
     command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=INFO", "-s", "/tmp/celerybeat-schedule"]
     environment: *api-env
     # The image HEALTHCHECK probes the HTTP port, which beat does not serve.
@@ -118,8 +118,8 @@ services:
     build:
       context: ..
       dockerfile: infra/web.Dockerfile
-    image: agency-web:dev
-    ports: ["${WEB_PORT:-8080}:8080"]
+    image: lekhajokha-web:dev
+    ports: ["${WEB_PORT:-5173}:8080"]
     depends_on:
       api: { condition: service_started }
 

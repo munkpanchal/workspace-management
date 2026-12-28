@@ -35,7 +35,7 @@ export function DraftsPrompt({ orgId }: { orgId: string }) {
   const n = data.items.length;
   if (n === 0) return null;
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/50 p-4">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4">
       <p className="text-sm">
         <span className="font-semibold">{data.next_cursor ? `More than ${String(n)} retainer drafts` : count(n, "retainer draft")}</span>{" "}
         {n === 1 ? "is" : "are"} waiting to be issued.
@@ -49,8 +49,8 @@ export function DraftsPrompt({ orgId }: { orgId: string }) {
 
 export function StatTile({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="min-w-0 bg-background p-4">
-      <h2 className="mb-1 text-sm text-muted-foreground">{title}</h2>
+    <section aria-label={title} className="min-w-0 bg-card/80 p-5 backdrop-blur-xl">
+      <h2 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
       <WidgetBoundary name={title} fallback={<Skeleton aria-label={`Loading ${title}`} className="h-13 w-full" />}>
         {children}
       </WidgetBoundary>

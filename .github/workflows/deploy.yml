@@ -47,11 +47,11 @@ jobs:
         run: |
           set -eu
           reg="${{ steps.meta.outputs.registry }}"; tag="${{ steps.meta.outputs.tag }}"
-          docker buildx build --push -f infra/api.Dockerfile -t "$reg/agency-api:$tag" \
+          docker buildx build --push -f infra/api.Dockerfile -t "$reg/lekhajokha-api:$tag" \
             --cache-from type=gha,scope=api --cache-to type=gha,scope=api,mode=max .
-          docker buildx build --push -f infra/web.Dockerfile --target prod -t "$reg/agency-web:$tag" \
+          docker buildx build --push -f infra/web.Dockerfile --target prod -t "$reg/lekhajokha-web:$tag" \
             --cache-from type=gha,scope=web --cache-to type=gha,scope=web,mode=max .
-          docker buildx build --push -f infra/backup/Dockerfile -t "$reg/agency-backup:$tag" .
+          docker buildx build --push -f infra/backup/Dockerfile -t "$reg/lekhajokha-backup:$tag" .
 
   deploy:
     needs: images

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/login")({
   component: function Login() {
     const { redirect: to } = Route.useSearch();
     return (
-      <AuthCard title="Sign in" description="Welcome back.">
+      <AuthCard title="Welcome back" description="Sign in to pick up your clients, projects and invoices.">
         <LoginForm redirect={to} />
       </AuthCard>
     );

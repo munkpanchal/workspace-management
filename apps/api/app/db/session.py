@@ -1,6 +1,8 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
+from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -16,7 +18,17 @@ log = logging.getLogger(__name__)
 
 
 def make_engine(settings: Settings) -> AsyncEngine:
-    return create_async_engine(str(settings.database_url), pool_pre_ping=True)
+    connect_args: dict[str, Any] = {}
+    if settings.db_transaction_pooler:
+        # No statement cache, and unique names so two clients sharing a server never collide.
+        connect_args = {
+            "statement_cache_size": 0,
+            "prepared_statement_cache_size": 0,
+            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
+        }
+    return create_async_engine(
+        str(settings.database_url), pool_pre_ping=True, connect_args=connect_args
+    )
 
 
 async def wait_for_db(engine: AsyncEngine, attempts: int, backoff: float) -> None:

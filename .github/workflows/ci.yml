@@ -89,12 +89,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod
       - run: cd apps/api && uv sync --frozen && uv run pip-audit
-      - run: docker build -f infra/api.Dockerfile -t agency-api:ci .
-      - run: docker build -f infra/web.Dockerfile -t agency-web:ci .
+      - run: docker build -f infra/api.Dockerfile -t lekhajokha-api:ci .
+      - run: docker build -f infra/web.Dockerfile -t lekhajokha-web:ci .
       - uses: aquasecurity/trivy-action@0.28.0
-        with: { image-ref: agency-api:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
+        with: { image-ref: lekhajokha-api:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
       - uses: aquasecurity/trivy-action@0.28.0
-        with: { image-ref: agency-web:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
+        with: { image-ref: lekhajokha-web:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
 
   e2e:
     runs-on: ubuntu-latest
@@ -113,7 +113,7 @@ jobs:
         run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: docker compose -f infra/compose.yaml up -d --build
       - name: Wait for the API behind Nginx
-        run: curl --retry 40 --retry-delay 3 --retry-connrefused -fsS http://localhost:8080/api/v1/readyz
+        run: curl --retry 40 --retry-delay 3 --retry-connrefused -fsS http://localhost:5173/api/v1/readyz
       - run: pnpm --filter @workspace/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @workspace/e2e run e2e
       - name: Stack logs on failure

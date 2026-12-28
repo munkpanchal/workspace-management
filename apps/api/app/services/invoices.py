@@ -711,7 +711,7 @@ async def issue_invoice(
     )
     out = await _build(ctx, inv)
     await ctx.session.commit()
-    enqueue_render(ctx.org_id, inv.id)  # after commit: the task must see the issued invoice
+    await enqueue_render(ctx.org_id, inv.id)  # after commit: the task must see the issued invoice
     return out
 
 
@@ -786,7 +786,7 @@ async def pdf_link(ctx: TenantContext, invoice_id: uuid.UUID) -> PdfLink:
     if inv.status == "draft" or inv.number is None:
         raise AppError(409, "invoice_not_issued", "Issue the invoice to get its PDF")
     if inv.pdf_key is None:
-        enqueue_render(ctx.org_id, inv.id)  # covers a render that failed or never ran
+        await enqueue_render(ctx.org_id, inv.id)  # covers a render that failed or never ran
         return PdfLink(status="pending")
     if key_org(inv.pdf_key) != ctx.org_id:
         raise not_found()
@@ -810,7 +810,7 @@ async def send_invoice(ctx: TenantContext, invoice_id: uuid.UUID, body: SendIn) 
         raise AppError(409, "invoice_not_issued", "Only an issued invoice can be sent")
     if not get_settings().smtp_host:
         raise AppError(503, "mail_not_configured", "Email is not configured on this server")
-    enqueue_send(ctx.org_id, inv.id, [str(x) for x in body.to], body.message)
+    await enqueue_send(ctx.org_id, inv.id, [str(x) for x in body.to], body.message)
 
 
 async def preview_draft(ctx: TenantContext, invoice_id: uuid.UUID) -> bytes:

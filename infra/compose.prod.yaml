@@ -65,7 +65,7 @@ services:
       retries: 20
 
   migrate:
-    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-api:${TAG:?}
     restart: "no"
     logging: *logging
     command:
@@ -78,7 +78,7 @@ services:
       postgres: { condition: service_healthy }
 
   api:
-    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-api:${TAG:?}
     restart: unless-stopped
     logging: *logging
     environment: *api-env
@@ -88,7 +88,7 @@ services:
       redis: { condition: service_healthy }
 
   worker:
-    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-api:${TAG:?}
     restart: unless-stopped
     logging: *logging
     command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=INFO"]
@@ -99,7 +99,7 @@ services:
 
   # Exactly one beat. Never scale this service above 1 or schedules fire twice.
   beat:
-    image: ${REGISTRY:?}/agency-api:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-api:${TAG:?}
     restart: unless-stopped
     logging: *logging
     command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=INFO", "-s", "/tmp/celerybeat-schedule"]
@@ -110,7 +110,7 @@ services:
       redis: { condition: service_healthy }
 
   web:
-    image: ${REGISTRY:?}/agency-web:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-web:${TAG:?}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -130,7 +130,7 @@ services:
   # On demand only: docker compose --profile tools run --rm backup backup.sh
   backup:
     profiles: ["tools"]
-    image: ${REGISTRY:?}/agency-backup:${TAG:?}
+    image: ${REGISTRY:?}/lekhajokha-backup:${TAG:?}
     restart: "no"
     environment:
       PGHOST: postgres
