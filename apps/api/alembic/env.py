@@ -4,9 +4,10 @@ import os
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
+from app.core.config import asyncpg_url
 
 # Migrations run as app_migrator (schema owner), never as app_runtime.
-url = os.environ["MIGRATOR_DATABASE_URL"]
+url = asyncpg_url(os.environ["MIGRATOR_DATABASE_URL"])
 
 
 def _run(connection) -> None:  # type: ignore[no-untyped-def]

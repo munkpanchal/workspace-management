@@ -88,12 +88,14 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod
-      - run: cd apps/api && uv sync --frozen && uv run pip-audit
+      # CVE-2026-137940: Pillow ImageMath divide/modulo crash. No fixed release yet, and neither
+      # the app nor WeasyPrint calls ImageMath. Remove the ignore once Pillow ships a fix.
+      - run: cd apps/api && uv sync --frozen && uv run pip-audit --ignore-vuln CVE-2026-137940
       - run: docker build -f infra/api.Dockerfile -t lekhajokha-api:ci .
       - run: docker build -f infra/web.Dockerfile -t lekhajokha-web:ci .
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: lekhajokha-api:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: lekhajokha-web:ci, severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
 
   e2e:

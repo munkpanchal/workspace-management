@@ -38,7 +38,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
       <FormField
         id="password"
         label="Password"
-        hint="New accounts choose one (12+ characters). Existing accounts enter their current password."
+        hint="New accounts choose one (6+ characters). Existing accounts enter their current password."
         error={errors.password?.message}
       >
         {(aria) => <Input type="password" autoComplete="current-password" {...aria} {...register("password")} />}

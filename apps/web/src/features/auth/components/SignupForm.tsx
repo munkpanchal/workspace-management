@@ -40,7 +40,7 @@ export function SignupForm() {
       <FormField id="email" label="Email" error={errors.email?.message}>
         {(aria) => <Input type="email" autoComplete="email" {...aria} {...register("email")} />}
       </FormField>
-      <FormField id="password" label="Password" hint="At least 12 characters." error={errors.password?.message}>
+      <FormField id="password" label="Password" hint="At least 6 characters." error={errors.password?.message}>
         {(aria) => <Input type="password" autoComplete="new-password" {...aria} {...register("password")} />}
       </FormField>
       {errors.root ? (

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
-from app.core.errors import forbidden, not_found, unauthorized
+from app.core.errors import AppError, forbidden, not_found, unauthorized
 from app.core.logging import org_id_var
 from app.core.permissions import PERMISSION_ROLES, has_permission
 from app.core.ratelimit import RateLimiter
@@ -75,6 +75,12 @@ async def user_context(
     return UserContext(session=session, user_id=user_id)
 
 
+async def superadmin_context(ctx: Annotated[UserContext, Depends(user_context)]) -> UserContext:
+    if not await ctx.session.scalar(text("SELECT app_is_superadmin()")):
+        raise not_found()  # the platform area does not exist for anyone else
+    return ctx
+
+
 @dataclass(frozen=True)
 class TenantContext:
     session: AsyncSession
@@ -89,17 +95,21 @@ async def tenant_context(
     org_id: uuid.UUID, ctx: Annotated[UserContext, Depends(user_context)]
 ) -> TenantContext:
     # Visible under RLS because a user can always read their own memberships.
-    role = (
+    row = (
         await ctx.session.execute(
             text(
-                "SELECT role FROM memberships "
-                "WHERE org_id = :org AND user_id = :u AND status = 'active'"
+                "SELECT m.role, s.org_id IS NOT NULL AS suspended FROM memberships m "
+                "LEFT JOIN org_suspensions s ON s.org_id = m.org_id "
+                "WHERE m.org_id = :org AND m.user_id = :u AND m.status = 'active'"
             ),
             {"org": org_id, "u": ctx.user_id},
         )
-    ).scalar_one_or_none()
-    if role is None:
+    ).first()
+    if row is None:
         raise not_found()  # missing and foreign organizations look identical
+    if row.suspended:
+        raise AppError(403, "org_suspended", "This organization is suspended")
+    role = row.role
     await set_context(ctx.session, org_id=org_id)
     org_id_var.set(str(org_id))
     return TenantContext(session=ctx.session, user_id=ctx.user_id, org_id=org_id, role=role)

@@ -12,8 +12,14 @@ COPY packages packages
 # Vite build only: types are committed, so Python is not needed in this image.
 RUN pnpm --filter @workspace/web exec vite build
 
+# The base tag lags behind Alpine's security fixes, so apply them at build time.
+FROM docker.io/nginxinc/nginx-unprivileged:1.31-alpine AS base
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 # Production: TLS on 8443, plain 8080 only redirects. Map 80 and 443 to these in compose.
-FROM docker.io/nginxinc/nginx-unprivileged:1.28-alpine AS prod
+FROM base AS prod
 COPY infra/nginx/zones.conf /etc/nginx/conf.d/00-zones.conf
 COPY infra/nginx/prod.conf.template /etc/nginx/templates/default.conf.template
 COPY infra/nginx/security-headers.conf infra/nginx/api-proxy.conf /etc/nginx/
@@ -23,7 +29,7 @@ HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD wget -qO- http://127.0.0.1:8080/nginx-health || exit 1
 
 # Development (the default target): plain HTTP on 8080 inside the container, published as 5173.
-FROM docker.io/nginxinc/nginx-unprivileged:1.28-alpine AS dev
+FROM base AS dev
 COPY infra/nginx/zones.conf /etc/nginx/conf.d/00-zones.conf
 COPY infra/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY infra/nginx/security-headers.conf infra/nginx/api-proxy.conf /etc/nginx/

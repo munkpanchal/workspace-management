@@ -26,7 +26,7 @@ const server = setupServer(
   http.get("*/api/v1/me", () =>
     HttpResponse.json({
       user: { id: "u1", email: "me@example.com", full_name: "Me" },
-      memberships: [{ org_id: ORG, org_name: "Studio", org_slug: "studio", role, status: "active" }],
+      memberships: [{ org_id: ORG, org_name: "Studio", org_slug: "studio", role, status: "active", org_suspended: false }],
     }),
   ),
   http.get(`*/api/v1/orgs/${ORG}/settings`, () => HttpResponse.json(settings())),

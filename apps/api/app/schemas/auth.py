@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.schemas.common import StrictModel
 
 Role = Literal["owner", "admin", "finance", "project_manager", "viewer"]
-Password = Field(min_length=12, max_length=128)
+Password = Field(min_length=6, max_length=128)
 
 
 class SignupRequest(StrictModel):
@@ -40,6 +40,8 @@ class MembershipOut(BaseModel):
     org_slug: str
     role: Role
     status: Literal["active", "suspended"]
+    # The whole organization is suspended by the platform, whatever the member's own status.
+    org_suspended: bool
 
 
 class UserOut(BaseModel):
@@ -51,3 +53,4 @@ class UserOut(BaseModel):
 class MeResponse(BaseModel):
     user: UserOut
     memberships: list[MembershipOut]
+    is_superadmin: bool
