@@ -98,49 +98,28 @@ Only `/opt/agency/.env.prod` (mode 600) and GitHub environment secrets hold secr
 
 An alternative to the Docker host. `vercel.json` builds two services in one project: the SPA, and the API from `apps/api/Dockerfile.vercel` (Container Runtime, beta). There is no worker or beat: `TASK_BACKEND=inline` renders and emails inside the request (no automatic retries), and Vercel Cron calls `/api/v1/cron/*`. Commercial use needs the Pro plan.
 
-### Services to create
+### First deploy
 
-- Postgres (Supabase), in Mumbai to sit next to the API (`regions` in `vercel.json`). See below.
-- Redis (Upstash). Rate limiting fails closed without it.
-- A private S3-compatible bucket: Supabase Storage, Cloudflare R2 or AWS S3. Vercel Blob is not S3-compatible.
-- An SMTP provider.
-
-### Supabase
-
-1. Create the project. Turn off Integrations > Data API > **Enable Data API**: the app does not use it.
-2. Database Settings: turn on **Enforce SSL**, download the CA certificate and save it as `apps/api/certs/supabase-ca.crt`.
-3. From the **Connect** dialog, copy the pooler host. Usernames are `ROLE.PROJECT_REF`.
-4. Run `infra/vercel/supabase-roles.sql` once (command in its header). Use different random passwords for the two roles (`openssl rand -hex 24`).
-5. Run the migrations (below) through the session pooler, port 5432. The API uses the transaction pooler, port 6543. The direct host is IPv6-only without the IPv4 add-on.
-
-Optional, Storage: create a **private** bucket and S3 access keys. Those keys bypass RLS and reach every bucket, so they belong only in the API's environment. Upload a logo and download a PDF after the first deploy to confirm it works.
-
-The free plan pauses inactive projects and has no daily backups. Use a paid plan for real books.
-
-### Environment variables (Production)
+1. `vercel link` in the repo root.
+2. Add Neon: project > Storage > Neon, the region nearest `regions` in `vercel.json` (`iad1` is us-east-1; a distant database adds seconds per request). Leave Neon Auth and the Data API off. The integration sets `DATABASE_URL` to the owner role; the app reads `APP_DATABASE_URL` instead, and refuses to start in production on a role that bypasses row level security.
+3. Add Upstash Redis from the same page. Rate limiting fails closed without it.
+4. `./infra/vercel/setup-db.sh` and paste Neon's direct (unpooled) connection string when asked: Neon console > Connect, with Connection pooling off. It creates `app_migrator` and `app_runtime`, runs the migrations and sets `APP_DATABASE_URL`, `ENV`, `JWT_SECRET` and `CRON_SECRET`.
+5. Add Blob storage: project > Storage > Blob, access **Private** (it cannot be changed later). When connecting it, tick **Add a read-write token env var**, so `BLOB_READ_WRITE_TOKEN` is set.
+6. Add the variables below, then `vercel deploy --prod`.
 
 | Name | Value |
 | --- | --- |
-| `ENV` | `production` |
-| `DATABASE_URL` | `postgresql+asyncpg://app_runtime.REF:PASSWORD@POOLER_HOST:6543/postgres?ssl=verify-full` |
-| `DB_TRANSACTION_POOLER` | `true` |
-| `PGSSLROOTCERT` | `/app/certs/supabase-ca.crt` |
-| `REDIS_URL` | Upstash `rediss://` URL |
-| `JWT_SECRET` | `openssl rand -hex 32` |
-| `CRON_SECRET` | `openssl rand -hex 32` |
-| `ALLOWED_ORIGINS` | the exact public origin, for example `https://app.example.com` |
-| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | bucket credentials |
-| `S3_ENDPOINT_URL`, `S3_REGION` | Supabase: `https://REF.storage.supabase.co/storage/v1/s3` and the project region. R2: the account endpoint and `auto` |
+| `REDIS_URL` | Upstash `rediss://` URL, if the integration did not set this name |
+| `ALLOWED_ORIGINS` | every exact origin people use, comma separated (apex, `www` and the `vercel.app` alias). A missing one gets 403 `csrf_rejected` on session refresh |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | mail provider (`SMTP_STARTTLS` defaults to true) |
 
-Do not set `MIGRATOR_DATABASE_URL` in Vercel. Keep preview deployments off the production database.
+Do not add `MIGRATOR_DATABASE_URL` to Vercel. Keep preview deployments off the production database.
 
 ### Release
 
 ```sh
-# From your machine, before deploying code that needs a new migration.
-cd apps/api && PGSSLROOTCERT=certs/supabase-ca.crt MIGRATOR_DATABASE_URL='postgresql+asyncpg://app_migrator.REF:PASSWORD@POOLER_HOST:5432/postgres?ssl=verify-full' uv run alembic upgrade head
-cd ../.. && vercel deploy --prod
+./infra/vercel/setup-db.sh migrate   # only when there is a new migration
+vercel deploy --prod
 ```
 
-Crons run on production deployments only.
+Crons run on production deployments only. Running `setup-db.sh` without arguments again rotates both database passwords and both secrets, which signs everyone out.

@@ -27,7 +27,7 @@ from app.core.config import get_settings
 from app.core.errors import ErrorResponse, install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import ApiHeadersMiddleware, RequestIdMiddleware
-from app.db.session import make_engine, wait_for_db
+from app.db.session import make_engine, require_rls_bound_role, wait_for_db
 
 
 @asynccontextmanager
@@ -36,6 +36,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging(settings.log_level)
     engine = make_engine(settings)
     await wait_for_db(engine, settings.db_connect_attempts, settings.db_connect_backoff_seconds)
+    if settings.env == "production":
+        await require_rls_bound_role(engine)
     app.state.engine = engine
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
     app.state.redis = Redis.from_url(str(settings.redis_url))

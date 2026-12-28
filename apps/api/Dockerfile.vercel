@@ -19,11 +19,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY app ./app
-# Public CA certificates for verifying the database (see docs/runbook.md). Never private keys.
-COPY certs ./certs
 # No worker or beat here. Vercel's proxy overwrites X-Forwarded-For, and the container is only
 # reachable through it, so the header is safe to trust for rate limiting.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    XDG_CACHE_HOME=/tmp/cache TASK_BACKEND=inline STORAGE_BACKEND=s3 FORWARDED_ALLOW_IPS=*
+    XDG_CACHE_HOME=/tmp/cache TASK_BACKEND=inline STORAGE_BACKEND=blob FORWARDED_ALLOW_IPS=* \
+    DB_TRANSACTION_POOLER=true PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
 USER 10001
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-80} --proxy-headers"]

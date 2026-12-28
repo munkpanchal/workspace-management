@@ -45,6 +45,23 @@ async def wait_for_db(engine: AsyncEngine, attempts: int, backoff: float) -> Non
             await asyncio.sleep(min(backoff * 2 ** (attempt - 1), 10))
 
 
+async def require_rls_bound_role(engine: AsyncEngine) -> None:
+    """Refuse a role that row level security does not restrain, such as a provider's owner."""
+    async with engine.connect() as conn:
+        privileged = await conn.scalar(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE (rolsuper OR rolbypassrls) "
+                "AND pg_has_role(current_user, oid, 'member')) "
+                "OR EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' "
+                "AND pg_has_role(current_user, tableowner, 'member'))"
+            )
+        )
+    if privileged:
+        raise RuntimeError(
+            "DATABASE_URL uses a role that can bypass row level security. Use app_runtime."
+        )
+
+
 async def session_scope(factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
     async with factory() as session:
         yield session

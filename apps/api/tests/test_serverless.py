@@ -8,12 +8,13 @@ import httpx
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, asyncpg_url, get_settings
 from app.core.errors import AppError
-from app.db.session import make_engine
+from app.db.session import make_engine, require_rls_bound_role
 from app.tasks.dispatch import enqueue_render, enqueue_send
-from tests.conftest import Account, TenantSession, signup
+from tests.conftest import MIGRATOR_URL, Account, TenantSession, signup
 from tests.invoicing import issue, new_invoice, ready_org
 
 CRON_PATHS = ["/api/v1/cron/bill-retainers", "/api/v1/cron/purge-idempotency-keys"]
@@ -93,6 +94,31 @@ async def test_transaction_pooler_engine_keeps_no_prepared_statements(settings: 
                 assert left.scalar_one() <= 1  # only the one running now
     finally:
         await engine.dispose()
+
+
+def test_console_database_urls_are_accepted() -> None:
+    given = "postgresql://u:p%40ss@host/db?sslmode=verify-full&channel_binding=require"
+    assert asyncpg_url(given) == "postgresql+asyncpg://u:p%40ss@host/db?ssl=verify-full"
+    plain = "postgresql+asyncpg://u:p@localhost:5432/db"
+    assert asyncpg_url(plain) == plain
+
+
+def test_app_database_url_wins_over_the_integration_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://owner:x@host/db")
+    monkeypatch.setenv("APP_DATABASE_URL", "postgresql://app_runtime:x@host/db")
+    assert "app_runtime" in str(Settings().database_url)
+    monkeypatch.delenv("APP_DATABASE_URL")
+    assert "owner" in str(Settings().database_url)
+
+
+async def test_only_a_role_bound_by_rls_is_accepted(engine: AsyncEngine) -> None:
+    await require_rls_bound_role(engine)  # app_runtime
+    owner = create_async_engine(MIGRATOR_URL)
+    try:
+        with pytest.raises(RuntimeError, match="row level security"):
+            await require_rls_bound_role(owner)
+    finally:
+        await owner.dispose()
 
 
 @pytest.mark.parametrize("path", CRON_PATHS)

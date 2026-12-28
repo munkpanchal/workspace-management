@@ -1,8 +1,30 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def asyncpg_url(url: str) -> str:
+    """Accept the libpq style URL that hosted Postgres consoles hand out (Neon, for example)."""
+    parts = urlsplit(url)
+    if parts.scheme not in {"postgres", "postgresql", "postgresql+asyncpg"}:
+        return url
+    query = [
+        ("ssl" if k == "sslmode" else k, v)
+        for k, v in parse_qsl(parts.query)
+        if k != "channel_binding"  # libpq only; asyncpg rejects it
+    ]
+    return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
 
 
 class Settings(BaseSettings):
@@ -11,7 +33,11 @@ class Settings(BaseSettings):
     env: str = Field(default="development")
     log_level: str = Field(default="INFO")
     # Runtime role: not a table owner, no BYPASSRLS. Alembic uses MIGRATOR_DATABASE_URL.
-    database_url: PostgresDsn
+    # APP_DATABASE_URL wins: on Vercel, the database integration owns DATABASE_URL and fills it
+    # with the owner role.
+    database_url: PostgresDsn = Field(
+        validation_alias=AliasChoices("app_database_url", "database_url")
+    )
     migrator_database_url: PostgresDsn | None = None
     redis_url: RedisDsn
     # True behind a transaction-mode pooler (Supabase port 6543), which cannot keep prepared
@@ -42,8 +68,9 @@ class Settings(BaseSettings):
     rl_pdf_user: tuple[int, int] = (120, 60)
 
     # Files (invoice PDFs, logos). "local" writes under storage_local_dir and signs its own
-    # short-lived download URLs; "s3" uses any S3-compatible endpoint (AWS, MinIO, R2).
-    storage_backend: Literal["local", "s3"] = "local"
+    # short-lived download URLs; "s3" uses any S3-compatible endpoint (AWS, MinIO, R2); "blob" a
+    # private Vercel Blob store, authenticated by BLOB_READ_WRITE_TOKEN.
+    storage_backend: Literal["local", "s3", "blob"] = "local"
     storage_local_dir: str = "./.storage"
     s3_bucket: str | None = None
     s3_endpoint_url: str | None = None
@@ -64,6 +91,11 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_starttls: bool = True
     mail_from: str = "invoices@localhost"
+
+    @field_validator("database_url", "migrator_database_url", mode="before")
+    @classmethod
+    def _driver(cls, value: object) -> object:
+        return asyncpg_url(value) if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _production_is_strict(self) -> "Settings":

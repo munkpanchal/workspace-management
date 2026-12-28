@@ -16,6 +16,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
+from app.core.config import asyncpg_url
 from app.core.security import hash_password
 from app.schemas.auth import Password
 
@@ -50,7 +51,7 @@ async def set_superadmin(conn: AsyncConnection, email: str, password: str) -> No
 
 
 async def main(email: str, password: str) -> None:
-    engine = create_async_engine(os.environ["MIGRATOR_DATABASE_URL"])
+    engine = create_async_engine(asyncpg_url(os.environ["MIGRATOR_DATABASE_URL"]))
     try:
         async with engine.begin() as conn:
             await set_superadmin(conn, email, password)
