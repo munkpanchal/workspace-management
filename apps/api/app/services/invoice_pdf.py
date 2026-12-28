@@ -7,6 +7,7 @@ reproducible: the same invoice always yields the same file and the same SHA-256.
 
 import base64
 import hashlib
+import os
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,10 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML  # type: ignore[import-untyped]
 
 from app.models.agency import Invoice, InvoiceLine
+
+# fontTools stamps embedded font subsets with the current time unless this is set, which would
+# give a re-render different bytes.
+os.environ.setdefault("SOURCE_DATE_EPOCH", "0")
 
 _env = Environment(
     loader=FileSystemLoader(Path(__file__).resolve().parent.parent / "templates"),

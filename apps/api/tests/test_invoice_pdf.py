@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from typing import Any
 
@@ -139,6 +140,7 @@ async def test_rendering_is_idempotent_and_reproducible_from_snapshots(
             "bank_details": "NEW BANK",
         },
     )
+    await asyncio.sleep(1.1)  # timestamps in the file have one second resolution
     await _render(engine, who, inv["id"])
     _, second = await _stored(tenant_session, who, inv["id"])
     assert second == first, "the PDF must come from the snapshots, not live data"
