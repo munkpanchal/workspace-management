@@ -13,7 +13,7 @@ COPY packages packages
 RUN pnpm --filter @workspace/web exec vite build
 
 # The base tag lags behind Alpine's security fixes, so apply them at build time.
-FROM docker.io/nginxinc/nginx-unprivileged:1.28-alpine AS base
+FROM docker.io/nginxinc/nginx-unprivileged:1.31-alpine AS base
 USER root
 RUN apk upgrade --no-cache
 USER 101
