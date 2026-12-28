@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 
@@ -10,7 +10,11 @@ import { meQuery } from "@/features/auth/queries";
 import { ROLE_LABELS, type Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/orgs/")({
-  loader: ({ context }) => context.queryClient.query(meQuery),
+  loader: async ({ context }) => {
+    const me = await context.queryClient.query(meQuery);
+    // A superadmin who belongs to no organization has nothing to pick here.
+    if (me.is_superadmin && me.memberships.length === 0) throw redirect({ to: "/platform" });
+  },
   component: function OrgPicker() {
     const { data } = useSuspenseQuery(meQuery);
     return (

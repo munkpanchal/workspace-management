@@ -55,6 +55,19 @@ describe("platform page", () => {
     expect(screen.getByRole("button", { name: "Suspend" })).toBeInTheDocument();
   });
 
+  it("is where a superadmin with no organization lands", async () => {
+    server.use(
+      me(true),
+      http.get("*/api/v1/platform/organizations", () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, limit: 25 }),
+      ),
+    );
+    const router = await openRoute("/orgs");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/platform");
+    });
+  });
+
   it("does not exist for anyone else", async () => {
     server.use(me(false));
     await openRoute("/platform");

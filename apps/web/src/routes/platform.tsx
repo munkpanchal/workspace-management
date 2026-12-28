@@ -1,8 +1,10 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { Button } from "@workspace/ui/components/button";
 import { z } from "zod";
 
 import { PageHeader } from "@/components/PageHeader";
+import { logout } from "@/features/auth/mutations";
 import { meQuery } from "@/features/auth/queries";
 import { OrganizationsTable } from "@/features/platform/components/OrganizationsTable";
 import { listSearchShape } from "@/lib/list-search";
@@ -24,15 +26,28 @@ export const Route = createFileRoute("/platform")({
   component: function Platform() {
     const search = Route.useSearch();
     const navigate = Route.useNavigate();
+    const { data: me } = useSuspenseQuery(meQuery);
     return (
       <div className="mx-auto max-w-6xl p-8">
         <PageHeader
           title="All organizations"
           description="Platform administration. Organization data stays private to its members."
           actions={
-            <Button variant="outline" asChild>
-              <Link to="/orgs">Your organizations</Link>
-            </Button>
+            <>
+              {me.memberships.length > 0 ? (
+                <Button variant="outline" asChild>
+                  <Link to="/orgs">Your organizations</Link>
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  void logout().then(() => navigate({ to: "/login" }));
+                }}
+              >
+                Log out
+              </Button>
+            </>
           }
         />
         <OrganizationsTable
