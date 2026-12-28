@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@workspace/ui/components/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
 
 import { EmptyState } from "@/components/EmptyState";
@@ -14,20 +15,30 @@ export const Route = createFileRoute("/orgs/")({
     const { data } = useSuspenseQuery(meQuery);
     return (
       <div className="mx-auto max-w-2xl p-8">
-        <PageHeader title="Your organizations" description={`Signed in as ${data.user.email}`} />
+        <PageHeader
+          title="Your organizations"
+          description={`Signed in as ${data.user.email}`}
+          actions={
+            data.is_superadmin ? (
+              <Button variant="outline" asChild>
+                <Link to="/platform">All organizations</Link>
+              </Button>
+            ) : undefined
+          }
+        />
         {data.memberships.length === 0 ? (
           <EmptyState title="No organizations" description="Ask an owner to invite you, or create one." />
         ) : (
           <ul className="space-y-3">
             {data.memberships.map((m) => (
               <li key={m.org_id}>
-                {m.status === "active" ? (
+                {m.status === "active" && !m.org_suspended ? (
                   <Link to="/orgs/$orgId" params={{ orgId: m.org_id }} className="block">
-                    <OrgCard name={m.org_name} role={m.role} status={m.status} />
+                    <OrgCard name={m.org_name} role={m.role} status="active" />
                   </Link>
                 ) : (
                   <div aria-disabled="true" className="opacity-60">
-                    <OrgCard name={m.org_name} role={m.role} status={m.status} />
+                    <OrgCard name={m.org_name} role={m.role} status={m.org_suspended ? "suspended" : m.status} />
                   </div>
                 )}
               </li>

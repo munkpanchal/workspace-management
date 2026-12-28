@@ -16,6 +16,7 @@ from app.api import (
     invoices,
     me,
     payments,
+    platform,
     projects,
     reports,
     retainers,
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
         audit.router,
         retainers.router,
         files.router,
+        platform.router,
         cron.router,
     ):
         app.include_router(router, prefix="/api/v1")

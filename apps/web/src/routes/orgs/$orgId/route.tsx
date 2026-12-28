@@ -9,7 +9,9 @@ export const Route = createFileRoute("/orgs/$orgId")({
     // Drops the cache first when this is a different organization than the last one.
     enterOrg(context.queryClient, params.orgId);
     const me = await context.queryClient.query(meQuery);
-    const membership = me.memberships.find((m) => m.org_id === params.orgId && m.status === "active");
+    const membership = me.memberships.find(
+      (m) => m.org_id === params.orgId && m.status === "active" && !m.org_suspended,
+    );
     if (!membership) throw notFound();
     return { me, membership };
   },

@@ -60,6 +60,10 @@ async def run_billing(
         org_ids = [o for o in org_ids if o in only_orgs]
     for org_id in org_ids:
         async with _tenant(sessions, org_id) as session:
+            if await session.scalar(
+                text("SELECT 1 FROM org_suspensions WHERE org_id = :org"), {"org": org_id}
+            ):
+                continue
             active = (
                 (
                     await session.execute(

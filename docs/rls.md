@@ -77,3 +77,15 @@ The API additionally returns 422 for a foreign id in a request body, so the viol
 2. Children reference parents with composite foreign keys `(org_id, parent_id)`.
 3. `test_every_tenant_table_has_forced_rls_and_a_policy` fails if a table with an `org_id` column
    lacks RLS or a policy. `tests/routes.py` must list every new tenant route.
+
+## Platform superadmin
+
+At most one account (`platform_admin`, one row) can list every organization and suspend or reactivate it. It reads no tenant business data: cross-tenant policies exist only on `organizations`, `memberships` and `org_suspensions`, only for `app_migrator`, and `app_runtime` reaches them only through `platform_list_orgs` and `platform_set_org_suspended`. Each change is written to the organization's audit log. Like `app.current_org`, `app.current_user` is set by the application, so these checks do not protect against code that can run arbitrary SQL as `app_runtime`.
+
+Grant or move the role with migrator credentials. This also resets the account's password and ends its sessions:
+
+```sh
+docker compose --env-file .env -f infra/compose.yaml run --rm migrate python -m app.set_superadmin EMAIL
+```
+
+`podman compose` takes the same arguments. On Neon, run from `apps/api` with `MIGRATOR_DATABASE_URL` set to the saved migrator URL: `uv run python -m app.set_superadmin EMAIL`.

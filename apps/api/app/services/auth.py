@@ -18,7 +18,15 @@ from app.core.security import (
     sha256_hex,
     verify_password,
 )
-from app.models.tenancy import Invitation, Membership, Organization, RefreshToken, User
+from app.models.tenancy import (
+    Invitation,
+    Membership,
+    Organization,
+    OrgSuspension,
+    PlatformAdmin,
+    RefreshToken,
+    User,
+)
 from app.schemas.auth import MembershipOut, MeResponse, UserOut
 from app.services import audit
 
@@ -228,13 +236,18 @@ async def me(s: AsyncSession, user_id: uuid.UUID) -> MeResponse:
     user = (await s.execute(select(User).where(User.id == user_id))).scalar_one()
     rows = (
         await s.execute(
-            select(Membership, Organization)
+            select(Membership, Organization, OrgSuspension.org_id.label("suspended"))
             .join(Organization, Organization.id == Membership.org_id)
+            .outerjoin(OrgSuspension, OrgSuspension.org_id == Membership.org_id)
             .where(Membership.user_id == user_id)
             .order_by(Organization.name, Organization.id)
         )
     ).all()
+    is_superadmin = await s.scalar(
+        select(PlatformAdmin.user_id).where(PlatformAdmin.user_id == user_id)
+    )
     return MeResponse(
+        is_superadmin=is_superadmin is not None,
         user=UserOut(id=user.id, email=user.email, full_name=user.full_name),
         memberships=[
             MembershipOut(
@@ -243,7 +256,8 @@ async def me(s: AsyncSession, user_id: uuid.UUID) -> MeResponse:
                 org_slug=o.slug,
                 role=m.role,
                 status=m.status,
+                org_suspended=suspended is not None,
             )
-            for m, o in rows
+            for m, o, suspended in rows
         ],
     )

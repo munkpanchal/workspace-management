@@ -40,6 +40,8 @@ class MembershipOut(BaseModel):
     org_slug: str
     role: Role
     status: Literal["active", "suspended"]
+    # The whole organization is suspended by the platform, whatever the member's own status.
+    org_suspended: bool
 
 
 class UserOut(BaseModel):
@@ -51,3 +53,4 @@ class UserOut(BaseModel):
 class MeResponse(BaseModel):
     user: UserOut
     memberships: list[MembershipOut]
+    is_superadmin: bool

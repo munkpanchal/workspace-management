@@ -49,6 +49,18 @@ class Organization(Base):
     address: Mapped[str | None] = mapped_column(Text)
 
 
+class PlatformAdmin(Base):
+    __tablename__ = "platform_admin"
+    singleton: Mapped[bool] = mapped_column(primary_key=True, default=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+
+
+class OrgSuspension(Base):
+    __tablename__ = "org_suspensions"
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
+    suspended_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+
+
 class Membership(Base):
     __tablename__ = "memberships"
     id: Mapped[uuid.UUID] = mapped_column(

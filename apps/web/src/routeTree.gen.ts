@@ -13,6 +13,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrgsRouteRouteImport } from './routes/orgs/route'
+import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicFeaturesRouteImport } from './routes/_public/features'
@@ -63,6 +64,11 @@ const LoginRoute = LoginRouteImport.update({
 const OrgsRouteRoute = OrgsRouteRouteImport.update({
   id: '/orgs',
   path: '/orgs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformRoute = PlatformRouteImport.update({
+  id: '/platform',
+  path: '/platform',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
+  '/platform': typeof PlatformRoute
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/features': typeof PublicFeaturesRoute
@@ -276,6 +283,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
+  '/platform': typeof PlatformRoute
   '/signup': typeof SignupRoute
   '/features': typeof PublicFeaturesRoute
   '/security': typeof PublicSecurityRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/accept-invite': typeof AcceptInviteRoute
   '/login': typeof LoginRoute
+  '/platform': typeof PlatformRoute
   '/signup': typeof SignupRoute
   '/orgs/$orgId': typeof OrgsOrgIdRouteRouteWithChildren
   '/_public/features': typeof PublicFeaturesRoute
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accept-invite'
     | '/login'
+    | '/platform'
     | '/signup'
     | '/orgs/$orgId'
     | '/features'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
   to:
     | '/accept-invite'
     | '/login'
+    | '/platform'
     | '/signup'
     | '/features'
     | '/security'
@@ -426,6 +437,7 @@ export interface FileRouteTypes {
     | '/_public'
     | '/accept-invite'
     | '/login'
+    | '/platform'
     | '/signup'
     | '/orgs/$orgId'
     | '/_public/features'
@@ -465,6 +477,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   AcceptInviteRoute: typeof AcceptInviteRoute
   LoginRoute: typeof LoginRoute
+  PlatformRoute: typeof PlatformRoute
   SignupRoute: typeof SignupRoute
 }
 
@@ -496,6 +509,13 @@ declare module '@tanstack/react-router' {
       path: '/orgs'
       fullPath: '/orgs'
       preLoaderRoute: typeof OrgsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform': {
+      id: '/platform'
+      path: '/platform'
+      fullPath: '/platform'
+      preLoaderRoute: typeof PlatformRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -822,6 +842,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   AcceptInviteRoute: AcceptInviteRoute,
   LoginRoute: LoginRoute,
+  PlatformRoute: PlatformRoute,
   SignupRoute: SignupRoute,
 }
 export const routeTree = rootRouteImport
