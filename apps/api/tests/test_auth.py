@@ -58,9 +58,11 @@ async def test_access_token_claims_and_lifetime(
 
 async def test_password_rules_and_strict_bodies(client: httpx.AsyncClient) -> None:
     base = {"email": unique_email(), "full_name": "A", "org_name": "O"}
-    short = await client.post(f"{S}/signup", json={**base, "password": "elevenchars"})
+    short = await client.post(f"{S}/signup", json={**base, "password": "five5"})
     assert short.status_code == 422
     assert short.json()["error"]["code"] == "validation_error"
+    six = {**base, "email": unique_email(), "password": "six6ok"}
+    assert (await client.post(f"{S}/signup", json=six)).status_code == 201
     extra = await client.post(f"{S}/signup", json={**base, "password": PASSWORD, "role": "owner"})
     assert extra.status_code == 422
 

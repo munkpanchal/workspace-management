@@ -19,7 +19,7 @@
           },
           "password": {
             "maxLength": 128,
-            "minLength": 12,
+            "minLength": 6,
             "title": "Password",
             "type": "string"
           },
@@ -4434,7 +4434,7 @@
           },
           "password": {
             "maxLength": 128,
-            "minLength": 12,
+            "minLength": 6,
             "title": "Password",
             "type": "string"
           }

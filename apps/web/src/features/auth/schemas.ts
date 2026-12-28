@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const password = z.string().min(12, "Use at least 12 characters").max(128);
+const password = z.string().min(6, "Use at least 6 characters").max(128);
 
 export const loginSchema = z.object({
   email: z.email("Enter a valid email"),

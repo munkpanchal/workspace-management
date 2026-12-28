@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.schemas.common import StrictModel
 
 Role = Literal["owner", "admin", "finance", "project_manager", "viewer"]
-Password = Field(min_length=12, max_length=128)
+Password = Field(min_length=6, max_length=128)
 
 
 class SignupRequest(StrictModel):
